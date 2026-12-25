@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="阿嬤的遙控器 — 長輩家電遙控器繁中大字圖解教學卡生成器。本機處理零上傳，點選 3–6 個按鍵自動避讓標註並匯出 1080px 高清 PNG。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="阿嬤的遙控器 — 大字圖解卡生成器">
+  <meta property="og:description" content="拍一張遙控器照片，點選 3–6 個常用鍵，一鍵匯出繁中大字 1080px 圖卡傳進家庭群組。100% 本機處理零上傳。">
+  <title>阿嬤的遙控器</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appName" data-text="appName">阿嬤的遙控器</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version"></small>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" aria-label="使用說明" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-col" aria-label="預覽圖卡">
+        <div class="source-bar">
+          <input id="photoInput" type="file" accept="image/*" hidden>
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+          <button id="uploadBtn" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
+            <span data-text="importPhoto">匯入照片</span>
+          </button>
+          <button id="cameraBtn" type="button" class="btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+            <span data-text="takePhoto">拍照</span>
+          </button>
+          <div class="preset-group" role="group" aria-label="範例遙控器">
+            <button id="presetTv" type="button" class="chip" data-text="presetTv">電視範例</button>
+            <button id="presetAc" type="button" class="chip" data-text="presetAc">冷氣範例</button>
+            <button id="presetBox" type="button" class="chip" data-text="presetBox">機上盒</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="cardCanvas" width="1080" height="1380" role="img" aria-label="遙控器大字圖解卡預覽"></canvas>
+        </div>
+        <p class="stage-hint" data-text="canvasHint">直接在遙控器照片上點擊或拖曳框選按鍵；拖曳已選框可移動，拖右下角可縮放。</p>
+
+        <div class="export-bar">
+          <button id="downloadBtn" type="button" class="btn btn-accent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+            <span data-text="downloadCard">下載 1080px 圖卡</span>
+          </button>
+          <button id="shareBtn" type="button" class="btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.3 10.8l7.4-4.1M8.3 13.2l7.4 4.1"/></svg>
+            <span data-text="shareCard">分享／複製</span>
+          </button>
+          <button id="printBtn" type="button" class="btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="9" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+            <span data-text="printCard">列印</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="editor-col" aria-label="編輯標註">
+        <div class="panel">
+          <div class="field">
+            <label for="cardTitle" data-text="cardTitleLabel">圖卡標題</label>
+            <input id="cardTitle" type="text" maxlength="28" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="cardNote" data-text="cardNoteLabel">一句話提醒（選填）</label>
+            <input id="cardNote" type="text" maxlength="44" autocomplete="off">
+          </div>
+          <div class="quick-row">
+            <div class="segmented" role="group" aria-label="配色模式">
+              <button id="themeColor" type="button" class="seg-btn" data-text="themeColor">彩印清晰</button>
+              <button id="themeMono" type="button" class="seg-btn" data-text="themeMono">黑白省墨</button>
+            </div>
+            <label class="toggle-inline">
+              <input id="showSteps" type="checkbox" checked>
+              <span data-text="showSteps">底部步驟列</span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <label for="maskOpacity" data-text="maskLabel">背景暗化</label>
+            <input id="maskOpacity" type="range" min="20" max="80" step="5" value="60">
+            <output id="maskValue" for="maskOpacity" dir="ltr">60%</output>
+          </div>
+        </div>
+
+        <div class="panel panel-list">
+          <div class="list-head">
+            <div class="list-title-wrap">
+              <h2 data-text="buttonsTitle">已選按鍵</h2>
+              <span id="markerCount" class="count-badge" dir="ltr">0 / 6</span>
+            </div>
+            <div class="list-actions">
+              <button id="undoBtn" type="button" class="btn-sm" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 19a7 7 0 0 0-7-7H4"/></svg>
+                <span data-text="undo">復原</span>
+              </button>
+              <button id="clearBtn" type="button" class="btn-sm btn-danger">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+                <span id="clearBtnText" data-text="clear">清除</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="chips-bar" id="quickLabelBar" aria-label="常用白話快選"></div>
+          <div id="markerList" class="marker-list"></div>
+          <p id="emptyMarkers" class="empty-msg" data-text="emptyMarkers" hidden>尚未標記按鍵。請在左側遙控器上點選 3–6 個長輩最常用的按鍵。</p>
+        </div>
+
+        <p class="privacy-line">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span data-text="privacyNote">100% 本機處理，照片絕不上傳任何伺服器。</span>
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="關閉">×</button>
+    </form>
+    <section class="help-section">
+      <h3 data-text="howToTitle">三步驟做出長輩看得懂的圖卡</h3>
+      <ol class="help-steps">
+        <li data-text="howTo1">匯入或拍攝遙控器照片（盡量正面平拍、光線明亮）。</li>
+        <li data-text="howTo2">在照片上點選或拖曳框出 3–6 個真正需要的按鍵，其餘按鍵會自動暗化退後。</li>
+        <li data-text="howTo3">輸入超大繁中白話標籤（例如「開關機」「轉台」「看 Netflix」），一鍵下載 1080px 高清 PNG 或直接分享到家庭 LINE 群組。</li>
+      </ol>
+      <p data-text="whyDiagram">為什麼不做 1:1 實體挖孔紙型？手機翻拍透視與印表機縮放常導致孔位歪掉，大字圖解教學卡在手機、LINE 與紙本上都清晰好認，也能隨時視訊救急。</p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>檢查更新並安裝</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="remote-guide.html">
+      <span data-text="download">下載離線版 HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">歷史版本</summary>
+      <div class="current-version"><span data-text="pastCurrent">目前版本</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>顯示全部版本</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>
