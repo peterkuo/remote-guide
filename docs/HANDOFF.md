@@ -28,7 +28,8 @@
 - 依據 `webapp-kit` 2026-12-25 最新範本、`docs/TASTE.md` v1 與 `publishing.md` 建立，保留 `.webapp-kit` 基準與 `docs/WEBAPP-RULES.md`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 待發布後補記：Local 登記狀態與 `directory-queue.mjs` 投遞箱狀態。
+- **Local 測試清單（`webapp-kit/catalog.local`）**：已登記 `"remote-guide": "阿嬤的遙控器"`（`catalog.mjs --add` 成功；本機 4417 清單服務未啟動，故 `--refresh` 回傳 `fetch failed`，待啟動服務後自動刷新）。
+- **GitHub 公開目錄（`webApps`）**：已投遞至 `directory-queue.mjs`（`id: 10`，`appKey: remote-guide`，`version: v001`，`sha: 8f28d944a41e2a533dc583dbdc652a894d6290ab`，`status: pending`），待總排程統一 `flush`。
 
 ## 本機預覽、測試、建置及發布指令
 - `node tools/icons.mjs`
@@ -50,7 +51,18 @@
 - Google Search Console：尚未設定。
 
 ## 已測項目與結果、實機待測項目
-- 待驗收後更新。
+- **靜態檢查**：`node --test tools/verify.mjs` **19/19 PASS**；`node ..\webapp-kit\tools\stability-lint.mjs remote-guide` **PASS（0 error, 0 warn）**。
+- **無頭瀏覽器驗收（Microsoft Edge CDP）**：
+  - 桌面 `1280x800`：PASS（`v001 · Beta`、`by TaiOne`、無水平溢位、預設 5 鍵、範例切換、點擊畫布新增按鍵、標題/配色/暗化/步驟列調整、雙擊確認清除、Undo 復原、1080px PNG 匯出、說明對話框、重整還原、損毀 `localStorage` 容錯、`de`/`ar` RTL 無溢位、0 `console.error` / `pageerror` / 失敗請求）。
+  - 手機 `390x844`：PASS（無水平溢位、主按鈕 ≥ 44px、`de`/`ar` RTL 無溢位）。
+  - 離線單檔 `file://offline.html`：PASS（`v001 · Beta`、無線上專用更新/下載/歷史區塊、互動正常、0 錯誤）。
+  - 視覺複查：已實看桌面截圖、手機截圖與乾淨匯出之 `1080px` PNG 圖卡，排版平衡、大字清晰、無遮擋重疊。
+- **GitHub Pages 部署狀態**：
+  - 建倉：`peterkuo/remote-guide`（Public，英文 About 與 Website 已設定）。
+  - 首版提交與推送：`8f28d944a41e2a533dc583dbdc652a894d6290ab`（`main` === `origin/main`）。
+  - Pages build：`status: "built"`、`error: null`、Deployment `8839944150` `state: "success"`（`https://peterkuo.github.io/remote-guide/`，`2026-12-25T08:34:35Z`）。
+  - **待外網直連補驗**：本機環境連線 `peterkuo.github.io:443` 逾時（包含既存 `https://peterkuo.github.io/webApps/` 亦逾時，`nslookup` 解析為 `202.39.62.156` / `2001:b000:1a0:3505:202:39:62:15d`），故未直接於本機瀏覽器取得 HTTP 200；GitHub API 與 Pages 部署狀態均已確認 `built` / `success`，`version.js` 遠端內容亦已確認為 `const RELEASE = 'v001';`。
+- **實機待測項目**：iPhone Safari / Android Chrome 相機直拍 EXIF 方向、`navigator.share` 直接傳送 LINE 群組、黑白省墨實際紙本列印效果。
 
 ## 已知限制與下一步
 - `.github/workflows/verify.yml` 因目前本機 GitHub CLI token 僅具 `gist`, `read:org`, `repo` 權限（不含 `workflow` scope）無法推送，已自本版 `main` 移除；本機 `node --test tools/verify.mjs`（19/19）與 `stability-lint` 皆已通過，日後授權 `workflow` scope 後可補回。
