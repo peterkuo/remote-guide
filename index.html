@@ -45,7 +45,7 @@
         <div class="source-bar">
           <input id="photoInput" type="file" accept="image/*" hidden>
           <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-          <button id="uploadBtn" type="button" class="btn btn-primary">
+          <button id="uploadBtn" type="button" class="btn">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
             <span data-text="importPhoto">匯入照片</span>
           </button>
@@ -61,9 +61,39 @@
         </div>
 
         <div class="canvas-frame">
+          <div id="photoTools" class="photo-tools" hidden>
+            <button id="rotateBtn" type="button" class="btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span data-text="rotate90">轉正 90°</span>
+            </button>
+            <button id="cropBtn" type="button" class="btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+              <span data-text="cropPhoto">裁切</span>
+            </button>
+            <button id="cropApplyBtn" type="button" class="btn-sm btn-accent-sm" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span data-text="applyCrop">套用裁切</span>
+            </button>
+            <button id="cropCancelBtn" type="button" class="btn-sm" hidden>
+              <span data-text="cancelCrop">取消</span>
+            </button>
+          </div>
           <canvas id="cardCanvas" width="1080" height="1380" role="img" aria-label="遙控器大字圖解卡預覽"></canvas>
         </div>
-        <p class="stage-hint" data-text="canvasHint">直接在遙控器照片上點擊或拖曳框選按鍵；拖曳已選框可移動，拖右下角可縮放。</p>
+
+        <div id="mobileEditBar" class="mobile-edit-bar" hidden>
+          <div class="mobile-edit-row">
+            <span id="mobileBadge" class="marker-badge" aria-hidden="true">1</span>
+            <input id="mobileLabelInput" type="text" maxlength="16" autocomplete="off">
+            <button id="mobileDelBtn" type="button" class="icon-btn del" aria-label="移除按鍵">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+            </button>
+            <button id="mobileDoneBtn" type="button" class="btn-sm" data-text="doneEdit">完成</button>
+          </div>
+          <div id="mobileQuickChips" class="mobile-quick-chips" aria-label="常用白話快選"></div>
+        </div>
+
+        <p id="stageHint" class="stage-hint" data-text="canvasHint">點一下按鍵或拖出框線，寫上阿嬤看得懂的名字；拖曳可微調位置。</p>
 
         <div class="export-bar">
           <button id="downloadBtn" type="button" class="btn btn-accent">
@@ -91,21 +121,30 @@
             <label for="cardNote" data-text="cardNoteLabel">一句話提醒（選填）</label>
             <input id="cardNote" type="text" maxlength="44" autocomplete="off">
           </div>
-          <div class="quick-row">
-            <div class="segmented" role="group" aria-label="配色模式">
-              <button id="themeColor" type="button" class="seg-btn" data-text="themeColor">彩印清晰</button>
-              <button id="themeMono" type="button" class="seg-btn" data-text="themeMono">黑白省墨</button>
+          <details id="styleDetails" class="style-details">
+            <summary data-text="styleOptions">樣式微調</summary>
+            <div class="style-body">
+              <div class="quick-row">
+                <div class="segmented" role="group" aria-label="配色模式">
+                  <button id="themeColor" type="button" class="seg-btn" data-text="themeColor">彩印清晰</button>
+                  <button id="themeMono" type="button" class="seg-btn" data-text="themeMono">黑白省墨</button>
+                </div>
+                <label class="toggle-inline">
+                  <input id="showSteps" type="checkbox" checked>
+                  <span data-text="showSteps">底部按鍵總覽</span>
+                </label>
+              </div>
+              <label id="stepsSeqRow" class="toggle-inline">
+                <input id="stepsAsSequence" type="checkbox">
+                <span data-text="stepsAsSequence">加上 → 操作順序箭頭</span>
+              </label>
+              <div class="slider-row">
+                <label for="maskOpacity" data-text="maskLabel">背景暗化</label>
+                <input id="maskOpacity" type="range" min="20" max="80" step="5" value="60">
+                <output id="maskValue" for="maskOpacity" dir="ltr">60%</output>
+              </div>
             </div>
-            <label class="toggle-inline">
-              <input id="showSteps" type="checkbox" checked>
-              <span data-text="showSteps">底部步驟列</span>
-            </label>
-          </div>
-          <div class="slider-row">
-            <label for="maskOpacity" data-text="maskLabel">背景暗化</label>
-            <input id="maskOpacity" type="range" min="20" max="80" step="5" value="60">
-            <output id="maskValue" for="maskOpacity" dir="ltr">60%</output>
-          </div>
+          </details>
         </div>
 
         <div class="panel panel-list">
@@ -139,7 +178,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">

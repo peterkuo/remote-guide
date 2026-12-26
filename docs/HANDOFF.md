@@ -16,7 +16,7 @@
 - `app.js`：遙控器範例繪製（電視／冷氣／機上盒）、EXIF 自動轉正匯入、互動點擊／拖曳框選／移動／縮放、自動避讓指引線排版、1080px PNG 匯出、分享／複製 fallback、列印、30 步 Undo 與雙擊防誤觸清除。
 - `locales.js`：18 語系完整詞典（以 `zh-TW` 與 `en` 為完整精修基準）。
 - `site.js`：SW 更新守衛（`hasUnsavedWork()` 避免編輯中被重載）與正式站 GoatCounter 統計。
-- `version.js`：`const RELEASE = 'v001';`（頁首顯示 `v001 · Beta`）。
+- `version.js`：`const RELEASE = 'v002';`（頁首顯示 `v002 · Beta`）。
 - `localStorage` 鍵：`remote-guide.state.v1`（文字標記與 ≤1.2MB 壓縮照片）、`remote-guide.language`。
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -51,7 +51,17 @@
 - Google Search Console：尚未設定。
 
 ## 已測項目與結果、實機待測項目
-- **靜態檢查**：`node --test tools/verify.mjs` **19/19 PASS**；`node ..\webapp-kit\tools\stability-lint.mjs remote-guide` **PASS（0 error, 0 warn）**。
+- **v002 評審修繕（2026-12-26，依 `docs/REVIEW.md` 完成關鍵 Bug 與 Top 3）**：
+  - 修正 `computeCardLayout()` 實拍照片比例拉長變形（3:4、16:9、1:1 等各種比例嚴格等比例縮放，零變形）。
+  - 自拍照片工具列補上「轉正 90°」（同步旋轉標記座標）與互動「裁切」（四角拖曳裁切並自動映射既有標記）。
+  - Undo 堆疊改為完整保存照片狀態（含大圖畫布複本），切換範例、旋轉、裁切或重新匯入皆可一鍵復原；大圖跨重整未保存時主動以 Toast 提醒重新匯入。
+  - 手機端（`≤900px`）解除非標記區捲動鎖死（`touch-action: pan-y`＋僅拖曳／縮放／裁切時攔截 `touchmove`），點選按鍵後於畫布下方就地顯示單行快速編輯列（含常用標籤晶片與移除／完成鈕），並將色球、排序／刪除鍵、晶片與標記點提升至 `44×44px` 拇指熱區。
+  - 修正圖卡底部列預設由「假操作順序箭頭 →」改為平行「常用按鍵： ① · ② · ③」（需要時可於樣式微調勾選「加上 → 操作順序箭頭」）；同側指引線依序錯開水平軌道 `midX` 解決黑白省墨模式疊線。
+  - 主頁 80/20 減法：`#uploadBtn` 退為一般按鈕突出單一綠色 `#downloadBtn` 焦點、桌機自動隱藏冗餘 `#cameraBtn`、將配色／暗化／底部列收進可折疊「樣式微調」、補上 0 標記匯出防呆提示，並將 Toast 升級為 Top Layer `popover="manual"`（R098）。
+  - 18 語系 `locales.js` 同步補齊 14 個新鍵值，並以 `node tools/prepare-preview.mjs` 編版 `v002` 重建 `offline.html`。
+  - **v002 驗證結果**：`node --test tools/verify.mjs` **19/19 PASS**、`node ..\webapp-kit\tools\stability-lint.mjs remote-guide` **PASS（0 error, 0 warn）**、`node ..\webapp-kit\tools\stability-smoke.mjs remote-guide` **PASS（5/5 gates）**。
+- **v001 靜態與無頭瀏覽器驗收紀錄**：
+  - 靜態檢查：`node --test tools/verify.mjs` **19/19 PASS**；`node ..\webapp-kit\tools\stability-lint.mjs remote-guide` **PASS（0 error, 0 warn）**。
 - **無頭瀏覽器驗收（Microsoft Edge CDP）**：
   - 桌面 `1280x800`：PASS（`v001 · Beta`、`by TaiOne`、無水平溢位、預設 5 鍵、範例切換、點擊畫布新增按鍵、標題/配色/暗化/步驟列調整、雙擊確認清除、Undo 復原、1080px PNG 匯出、說明對話框、重整還原、損毀 `localStorage` 容錯、`de`/`ar` RTL 無溢位、0 `console.error` / `pageerror` / 失敗請求）。
   - 手機 `390x844`：PASS（無水平溢位、主按鈕 ≥ 44px、`de`/`ar` RTL 無溢位）。

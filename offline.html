@@ -210,7 +210,7 @@ svg {
   flex: 1 1 auto;
 }
 .chip {
-  min-height: 38px;
+  min-height: 40px;
   min-width: 44px;
   padding: 6px 11px;
   font-size: 0.86rem;
@@ -225,6 +225,11 @@ svg {
   color: var(--accent);
   font-weight: 700;
 }
+@media (hover: hover) and (pointer: fine) {
+  #cameraBtn {
+    display: none;
+  }
+}
 
 /* Canvas preview */
 .canvas-frame {
@@ -234,6 +239,25 @@ svg {
   padding: 10px;
   display: grid;
   justify-items: center;
+  gap: 8px;
+}
+.photo-tools {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.photo-tools[hidden] {
+  display: none;
+}
+.btn-accent-sm {
+  background: var(--accent);
+  color: #fffef9;
+  border-color: var(--accent);
+}
+.btn-accent-sm:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 #cardCanvas {
   width: min(100%, 490px);
@@ -244,10 +268,54 @@ svg {
   cursor: crosshair;
   background: #faf9f5;
 }
+@media (max-width: 900px), (pointer: coarse) {
+  #cardCanvas {
+    touch-action: pan-y;
+  }
+}
 @media (max-width: 900px) {
   #cardCanvas {
     width: 100%;
     max-width: 560px;
+  }
+}
+
+/* Mobile inline quick-edit bar (directly below canvas, prevents blind typing under keyboard) */
+.mobile-edit-bar {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 10px;
+  gap: 8px;
+  box-shadow: 0 2px 10px rgba(35, 45, 39, 0.08);
+}
+.mobile-edit-bar[hidden] {
+  display: none !important;
+}
+.mobile-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mobile-edit-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+.mobile-quick-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.mobile-quick-chips .quick-chip {
+  flex: 0 0 auto;
+}
+@media (max-width: 900px) {
+  .mobile-edit-bar {
+    display: grid;
   }
 }
 #printMount {
@@ -290,6 +358,43 @@ input[type="text"] {
 }
 input[type="text"]:focus {
   border-color: var(--accent);
+}
+
+/* Collapsible style micro-tuning */
+.style-details {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.style-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.style-details summary::-webkit-details-marker {
+  display: none;
+}
+.style-details summary::after {
+  content: '▾';
+  font-size: 0.9rem;
+  transition: transform 0.15s ease;
+}
+.style-details[open] summary::after {
+  transform: rotate(180deg);
+}
+.style-body {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+}
+.toggle-inline[hidden] {
+  display: none;
 }
 
 .quick-row {
@@ -395,13 +500,14 @@ input[type="text"]:focus {
   gap: 6px;
 }
 .btn-sm {
-  min-height: 36px;
-  min-width: 0;
-  padding: 5px 10px;
-  font-size: 0.82rem;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 6px 11px;
+  font-size: 0.84rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   border-radius: 8px;
 }
@@ -421,13 +527,13 @@ input[type="text"]:focus {
 .chips-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 .quick-chip {
-  min-height: 32px;
-  min-width: 0;
-  padding: 4px 10px;
-  font-size: 0.8rem;
+  min-height: 38px;
+  min-width: 44px;
+  padding: 5px 11px;
+  font-size: 0.84rem;
   border-radius: 999px;
   background: var(--surface-alt);
   border-color: transparent;
@@ -464,11 +570,11 @@ input[type="text"]:focus {
   gap: 8px;
 }
 .marker-badge {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: grid;
@@ -476,8 +582,8 @@ input[type="text"]:focus {
   flex-shrink: 0;
   border: 0;
   padding: 0;
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 36px;
+  min-height: 36px;
 }
 .marker-label-input {
   flex: 1;
@@ -493,27 +599,28 @@ input[type="text"]:focus {
 .marker-hint-input {
   flex: 1 1 120px;
   min-width: 0;
-  min-height: 36px;
-  font-size: 0.86rem;
-  padding: 5px 9px;
+  min-height: 40px;
+  font-size: 0.88rem;
+  padding: 6px 10px;
 }
 .swatch-row {
   display: inline-flex;
-  gap: 5px;
+  gap: 2px;
   align-items: center;
 }
 .swatch {
-  width: 24px;
-  height: 24px;
-  min-width: 24px;
-  min-height: 24px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
   border-radius: 999px;
-  padding: 0;
+  padding: 6px;
   border: 2px solid transparent;
+  background-clip: content-box;
+  background-color: transparent;
 }
 .swatch.active {
   border-color: var(--ink);
-  transform: scale(1.08);
 }
 .marker-tools {
   display: flex;
@@ -522,19 +629,19 @@ input[type="text"]:focus {
   margin-inline-start: auto;
 }
 .icon-btn {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--surface);
 }
 .icon-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .icon-btn.del {
   color: var(--danger);
@@ -564,11 +671,12 @@ input[type="text"]:focus {
   color: var(--accent);
 }
 
-/* Toast (never shifts layout) */
+/* Toast (Top Layer via popover, never shifts layout) */
 .toast {
   position: fixed;
-  inset-block-end: max(18px, env(safe-area-inset-bottom));
-  inset-inline-start: 50%;
+  inset: auto auto max(18px, env(safe-area-inset-bottom)) 50%;
+  margin: 0;
+  border: 0;
   transform: translateX(-50%);
   background: var(--ink);
   color: #fffef9;
@@ -679,13 +787,24 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .marker-list {
     max-height: none;
   }
+  .btn-sm, .quick-chip, .icon-btn, .swatch, .marker-badge {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .icon-btn, .swatch, .marker-badge {
+    width: 44px;
+    height: 44px;
+  }
+  .swatch {
+    padding: 8px;
+  }
 }
 @media (max-width: 480px) {
   .brand strong { font-size: 1.12rem; }
   .source-bar .btn { flex: 1 1 calc(50% - 4px); }
   .export-bar .btn-accent { flex: 1 1 100%; }
   #language { min-width: 6.2rem; max-width: 8.6rem; font-size: 0.85rem; }
-  .canvas-frame { padding: 6px; }
+  .canvas-frame { padding: 8px; }
 }
 
 /* Print only the generated card cleanly */
@@ -694,7 +813,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     padding: 0;
     background: #fff;
   }
-  .topbar, .source-bar, .stage-hint, .export-bar, .editor-col, .toast, dialog {
+  .topbar, .source-bar, .photo-tools, .mobile-edit-bar, .stage-hint, .export-bar, .editor-col, .toast, dialog {
     display: none !important;
   }
   .shell, .workspace, .stage-col, .canvas-frame {
@@ -746,7 +865,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <div class="source-bar">
           <input id="photoInput" type="file" accept="image/*" hidden>
           <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-          <button id="uploadBtn" type="button" class="btn btn-primary">
+          <button id="uploadBtn" type="button" class="btn">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
             <span data-text="importPhoto">匯入照片</span>
           </button>
@@ -762,9 +881,39 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         </div>
 
         <div class="canvas-frame">
+          <div id="photoTools" class="photo-tools" hidden>
+            <button id="rotateBtn" type="button" class="btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span data-text="rotate90">轉正 90°</span>
+            </button>
+            <button id="cropBtn" type="button" class="btn-sm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+              <span data-text="cropPhoto">裁切</span>
+            </button>
+            <button id="cropApplyBtn" type="button" class="btn-sm btn-accent-sm" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span data-text="applyCrop">套用裁切</span>
+            </button>
+            <button id="cropCancelBtn" type="button" class="btn-sm" hidden>
+              <span data-text="cancelCrop">取消</span>
+            </button>
+          </div>
           <canvas id="cardCanvas" width="1080" height="1380" role="img" aria-label="遙控器大字圖解卡預覽"></canvas>
         </div>
-        <p class="stage-hint" data-text="canvasHint">直接在遙控器照片上點擊或拖曳框選按鍵；拖曳已選框可移動，拖右下角可縮放。</p>
+
+        <div id="mobileEditBar" class="mobile-edit-bar" hidden>
+          <div class="mobile-edit-row">
+            <span id="mobileBadge" class="marker-badge" aria-hidden="true">1</span>
+            <input id="mobileLabelInput" type="text" maxlength="16" autocomplete="off">
+            <button id="mobileDelBtn" type="button" class="icon-btn del" aria-label="移除按鍵">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+            </button>
+            <button id="mobileDoneBtn" type="button" class="btn-sm" data-text="doneEdit">完成</button>
+          </div>
+          <div id="mobileQuickChips" class="mobile-quick-chips" aria-label="常用白話快選"></div>
+        </div>
+
+        <p id="stageHint" class="stage-hint" data-text="canvasHint">點一下按鍵或拖出框線，寫上阿嬤看得懂的名字；拖曳可微調位置。</p>
 
         <div class="export-bar">
           <button id="downloadBtn" type="button" class="btn btn-accent">
@@ -792,21 +941,30 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <label for="cardNote" data-text="cardNoteLabel">一句話提醒（選填）</label>
             <input id="cardNote" type="text" maxlength="44" autocomplete="off">
           </div>
-          <div class="quick-row">
-            <div class="segmented" role="group" aria-label="配色模式">
-              <button id="themeColor" type="button" class="seg-btn" data-text="themeColor">彩印清晰</button>
-              <button id="themeMono" type="button" class="seg-btn" data-text="themeMono">黑白省墨</button>
+          <details id="styleDetails" class="style-details">
+            <summary data-text="styleOptions">樣式微調</summary>
+            <div class="style-body">
+              <div class="quick-row">
+                <div class="segmented" role="group" aria-label="配色模式">
+                  <button id="themeColor" type="button" class="seg-btn" data-text="themeColor">彩印清晰</button>
+                  <button id="themeMono" type="button" class="seg-btn" data-text="themeMono">黑白省墨</button>
+                </div>
+                <label class="toggle-inline">
+                  <input id="showSteps" type="checkbox" checked>
+                  <span data-text="showSteps">底部按鍵總覽</span>
+                </label>
+              </div>
+              <label id="stepsSeqRow" class="toggle-inline">
+                <input id="stepsAsSequence" type="checkbox">
+                <span data-text="stepsAsSequence">加上 → 操作順序箭頭</span>
+              </label>
+              <div class="slider-row">
+                <label for="maskOpacity" data-text="maskLabel">背景暗化</label>
+                <input id="maskOpacity" type="range" min="20" max="80" step="5" value="60">
+                <output id="maskValue" for="maskOpacity" dir="ltr">60%</output>
+              </div>
             </div>
-            <label class="toggle-inline">
-              <input id="showSteps" type="checkbox" checked>
-              <span data-text="showSteps">底部步驟列</span>
-            </label>
-          </div>
-          <div class="slider-row">
-            <label for="maskOpacity" data-text="maskLabel">背景暗化</label>
-            <input id="maskOpacity" type="range" min="20" max="80" step="5" value="60">
-            <output id="maskValue" for="maskOpacity" dir="ltr">60%</output>
-          </div>
+          </details>
         </div>
 
         <div class="panel panel-list">
@@ -840,7 +998,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
@@ -883,7 +1041,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -897,7 +1055,7 @@ const messages = {
     "presetTv": "TV demo",
     "presetAc": "AC demo",
     "presetBox": "Set-top box",
-    "canvasHint": "Tap or drag on the remote photo to mark buttons. Drag a box to move it, or its bottom-right corner to resize.",
+    "canvasHint": "Tap a button or drag a box, then write a plain label. Drag to adjust.",
     "downloadCard": "Download 1080px PNG",
     "shareCard": "Share / Copy",
     "printCard": "Print",
@@ -905,7 +1063,7 @@ const messages = {
     "cardNoteLabel": "Short reminder (optional)",
     "themeColor": "Color print",
     "themeMono": "B&W ink-saver",
-    "showSteps": "Bottom step bar",
+    "showSteps": "Bottom button summary",
     "maskLabel": "Dim background",
     "buttonsTitle": "Selected buttons",
     "undo": "Undo",
@@ -967,7 +1125,21 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "rotate90": "Rotate 90°",
+    "cropPhoto": "Crop",
+    "applyCrop": "Apply crop",
+    "cancelCrop": "Cancel",
+    "croppedToast": "Photo cropped. Tap Undo to restore.",
+    "rotatedToast": "Rotated 90° clockwise.",
+    "styleOptions": "Card style",
+    "stepsAsSequence": "Add → step arrows",
+    "keysListPrefix": "Key buttons",
+    "emptyExportHint": "No buttons marked yet. Tap a button on the remote photo first.",
+    "photoNotPersisted": "Previous large photo was not saved. Re-import it to align your markers.",
+    "deletedMarker": "Button removed. Tap Undo to restore.",
+    "doneEdit": "Done",
+    "cropHint": "Drag corners or box to crop the remote, then tap Apply crop."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -977,7 +1149,7 @@ const messages = {
     "presetTv": "電視範例",
     "presetAc": "冷氣範例",
     "presetBox": "機上盒",
-    "canvasHint": "直接在遙控器照片上點擊或拖曳框選按鍵；拖曳已選框可移動，拖右下角可縮放。",
+    "canvasHint": "點一下按鍵或拖出框線，寫上阿嬤看得懂的名字；拖曳可微調位置。",
     "downloadCard": "下載 1080px 圖卡",
     "shareCard": "分享／複製",
     "printCard": "列印",
@@ -985,7 +1157,7 @@ const messages = {
     "cardNoteLabel": "一句話提醒（選填）",
     "themeColor": "彩印清晰",
     "themeMono": "黑白省墨",
-    "showSteps": "底部步驟列",
+    "showSteps": "底部按鍵總覽",
     "maskLabel": "背景暗化",
     "buttonsTitle": "已選按鍵",
     "undo": "復原",
@@ -1047,7 +1219,21 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "rotate90": "轉正 90°",
+    "cropPhoto": "裁切",
+    "applyCrop": "套用裁切",
+    "cancelCrop": "取消",
+    "croppedToast": "已裁切照片，可按「復原」還原。",
+    "rotatedToast": "已順時針旋轉 90°。",
+    "styleOptions": "樣式微調",
+    "stepsAsSequence": "加上 → 操作順序箭頭",
+    "keysListPrefix": "常用按鍵",
+    "emptyExportHint": "還沒標記任何按鍵喔！請先在遙控器照片上點一下要教的按鍵。",
+    "photoNotPersisted": "上次的照片較大未保留，請重新匯入照片以對齊標記。",
+    "deletedMarker": "已移除按鍵，可按「復原」救回。",
+    "doneEdit": "完成",
+    "cropHint": "拖曳四個角落或框內調整裁切範圍，完成後按「套用裁切」。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1057,7 +1243,7 @@ const messages = {
     "presetTv": "电视示例",
     "presetAc": "空调示例",
     "presetBox": "机顶盒",
-    "canvasHint": "在遥控器照片上点击或拖动框选按键；拖动框可移动，拖动右下角可缩放。",
+    "canvasHint": "点一下按键或拖出框线，写上长辈看得懂的名字；拖动可微调位置。",
     "downloadCard": "下载 1080px 图卡",
     "shareCard": "分享／复制",
     "printCard": "打印",
@@ -1065,7 +1251,7 @@ const messages = {
     "cardNoteLabel": "一句话提醒（选填）",
     "themeColor": "彩印清晰",
     "themeMono": "黑白省墨",
-    "showSteps": "底部步骤栏",
+    "showSteps": "底部按键总览",
     "maskLabel": "背景暗化",
     "buttonsTitle": "已选按键",
     "undo": "撤销",
@@ -1127,7 +1313,21 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "rotate90": "旋转 90°",
+    "cropPhoto": "裁剪",
+    "applyCrop": "应用裁剪",
+    "cancelCrop": "取消",
+    "croppedToast": "已裁剪照片，可点“撤销”还原。",
+    "rotatedToast": "已顺时针旋转 90°。",
+    "styleOptions": "样式微调",
+    "stepsAsSequence": "加上 → 操作顺序箭头",
+    "keysListPrefix": "常用按键",
+    "emptyExportHint": "尚未标记按键，请先在遥控器照片上点选要教的按键。",
+    "photoNotPersisted": "上次的照片较大未保留，请重新导入照片以对齐标记。",
+    "deletedMarker": "已移除按键，可点“撤销”恢复。",
+    "doneEdit": "完成",
+    "cropHint": "拖动四角或框内调整裁剪范围，完成后点“应用裁剪”。"
   },
   "ja": {
     "name": "日本語",
@@ -1137,7 +1337,7 @@ const messages = {
     "presetTv": "テレビ例",
     "presetAc": "エアコン例",
     "presetBox": "チューナー",
-    "canvasHint": "写真上をタップまたはドラッグしてボタンを囲みます。枠をドラッグで移動、右下角でサイズ変更。",
+    "canvasHint": "ボタンをタップまたはドラッグして囲み、わかりやすい名前を付けます。",
     "downloadCard": "1080px PNG を保存",
     "shareCard": "共有・コピー",
     "printCard": "印刷",
@@ -1145,7 +1345,7 @@ const messages = {
     "cardNoteLabel": "ひとことメモ（任意）",
     "themeColor": "カラー印刷",
     "themeMono": "白黒・節約",
-    "showSteps": "下部に手順を表示",
+    "showSteps": "下部にボタン一覧",
     "maskLabel": "背景の暗さ",
     "buttonsTitle": "選択したボタン",
     "undo": "元に戻す",
@@ -1207,7 +1407,21 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "rotate90": "90°回転",
+    "cropPhoto": "切り抜き",
+    "applyCrop": "切り抜き適用",
+    "cancelCrop": "キャンセル",
+    "croppedToast": "写真を切り抜きました。「元に戻す」で戻せます。",
+    "rotatedToast": "時計回りに90°回転しました。",
+    "styleOptions": "スタイル調整",
+    "stepsAsSequence": "→ 手順矢印を付ける",
+    "keysListPrefix": "よく使うボタン",
+    "emptyExportHint": "まだボタンが選択されていません。写真上のボタンをタップしてください。",
+    "photoNotPersisted": "前回の大きな写真は保存されていません。再度読み込んでください。",
+    "deletedMarker": "ボタンを削除しました。「元に戻す」で戻せます。",
+    "doneEdit": "完了",
+    "cropHint": "四隅または枠をドラッグして範囲を調整し、「切り抜き適用」を押します。"
   },
   "ko": {
     "name": "한국어",
@@ -1217,7 +1431,7 @@ const messages = {
     "presetTv": "TV 예시",
     "presetAc": "에어컨 예시",
     "presetBox": "셋톱박스",
-    "canvasHint": "사진에서 버튼을 탭하거나 드래그해 표시하세요. 박스를 끌어 이동하고 모서리로 크기를 조절합니다.",
+    "canvasHint": "버튼을 탭하거나 드래그해 표시하고 쉬운 이름을 적으세요.",
     "downloadCard": "1080px PNG 저장",
     "shareCard": "공유 / 복사",
     "printCard": "인쇄",
@@ -1225,7 +1439,7 @@ const messages = {
     "cardNoteLabel": "짧은 메모 (선택)",
     "themeColor": "컬러 인쇄",
     "themeMono": "흑백 절약",
-    "showSteps": "하단 순서 표시",
+    "showSteps": "하단 버튼 요약",
     "maskLabel": "배경 어둡게",
     "buttonsTitle": "선택된 버튼",
     "undo": "실행 취소",
@@ -1287,7 +1501,21 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "rotate90": "90° 회전",
+    "cropPhoto": "자르기",
+    "applyCrop": "자르기 적용",
+    "cancelCrop": "취소",
+    "croppedToast": "사진을 잘랐습니다. 실행 취소로 되돌릴 수 있습니다.",
+    "rotatedToast": "시계 방향으로 90° 회전했습니다.",
+    "styleOptions": "스타일 설정",
+    "stepsAsSequence": "→ 순서 화살표 추가",
+    "keysListPrefix": "자주 쓰는 버튼",
+    "emptyExportHint": "아직 표시된 버튼이 없습니다. 사진에서 버튼을 먼저 탭하세요.",
+    "photoNotPersisted": "이전 큰 사진은 저장되지 않았습니다. 사진을 다시 불러오세요.",
+    "deletedMarker": "버튼을 삭제했습니다. 실행 취소로 복원할 수 있습니다.",
+    "doneEdit": "완료",
+    "cropHint": "모서리나 상자를 드래그해 범위를 맞추고 자르기 적용을 누르세요."
   },
   "es": {
     "name": "Español",
@@ -1305,7 +1533,7 @@ const messages = {
     "cardNoteLabel": "Nota breve (opcional)",
     "themeColor": "Color",
     "themeMono": "Blanco y negro",
-    "showSteps": "Pasos abajo",
+    "showSteps": "Resumen inferior",
     "maskLabel": "Oscurecer fondo",
     "buttonsTitle": "Botones marcados",
     "undo": "Deshacer",
@@ -1367,7 +1595,21 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "rotate90": "Girar 90°",
+    "cropPhoto": "Recortar",
+    "applyCrop": "Aplicar recorte",
+    "cancelCrop": "Cancelar",
+    "croppedToast": "Foto recortada. Pulsa Deshacer para restaurar.",
+    "rotatedToast": "Girado 90°.",
+    "styleOptions": "Estilo de tarjeta",
+    "stepsAsSequence": "Añadir flechas →",
+    "keysListPrefix": "Botones clave",
+    "emptyExportHint": "Aún no hay botones marcados. Toca un botón en la foto primero.",
+    "photoNotPersisted": "La foto grande anterior no se guardó. Vuelve a importarla.",
+    "deletedMarker": "Botón eliminado. Pulsa Deshacer para restaurar.",
+    "doneEdit": "Listo",
+    "cropHint": "Arrastra las esquinas para recortar y pulsa Aplicar recorte."
   },
   "pt": {
     "name": "Português",
@@ -1385,7 +1627,7 @@ const messages = {
     "cardNoteLabel": "Lembrete curto (opcional)",
     "themeColor": "Colorido",
     "themeMono": "Preto e branco",
-    "showSteps": "Passos abaixo",
+    "showSteps": "Resumo inferior",
     "maskLabel": "Escurecer fundo",
     "buttonsTitle": "Botões escolhidos",
     "undo": "Desfazer",
@@ -1447,7 +1689,21 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "rotate90": "Girar 90°",
+    "cropPhoto": "Cortar",
+    "applyCrop": "Aplicar corte",
+    "cancelCrop": "Cancelar",
+    "croppedToast": "Foto cortada. Toque em Desfazer para restaurar.",
+    "rotatedToast": "Girado 90°.",
+    "styleOptions": "Estilo do cartão",
+    "stepsAsSequence": "Adicionar setas →",
+    "keysListPrefix": "Botões principais",
+    "emptyExportHint": "Nenhum botão marcado ainda. Toque em um botão na foto primeiro.",
+    "photoNotPersisted": "A foto grande anterior não foi salva. Importe novamente.",
+    "deletedMarker": "Botão removido. Toque em Desfazer para restaurar.",
+    "doneEdit": "Concluir",
+    "cropHint": "Arraste os cantos para cortar e toque em Aplicar corte."
   },
   "fr": {
     "name": "Français",
@@ -1465,7 +1721,7 @@ const messages = {
     "cardNoteLabel": "Rappel court (facultatif)",
     "themeColor": "Couleur",
     "themeMono": "Noir et blanc",
-    "showSteps": "Étapes en bas",
+    "showSteps": "Résumé en bas",
     "maskLabel": "Assombrir le fond",
     "buttonsTitle": "Touches sélectionnées",
     "undo": "Annuler",
@@ -1527,7 +1783,21 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "rotate90": "Pivoter 90°",
+    "cropPhoto": "Recadrer",
+    "applyCrop": "Appliquer",
+    "cancelCrop": "Annuler",
+    "croppedToast": "Photo recadrée. Touchez Annuler pour revenir.",
+    "rotatedToast": "Pivoté de 90°.",
+    "styleOptions": "Style de la fiche",
+    "stepsAsSequence": "Ajouter des flèches →",
+    "keysListPrefix": "Touches utiles",
+    "emptyExportHint": "Aucune touche marquée. Touchez d’abord une touche sur la photo.",
+    "photoNotPersisted": "La grande photo précédente n’a pas été conservée. Réimportez-la.",
+    "deletedMarker": "Touche supprimée. Touchez Annuler pour restaurer.",
+    "doneEdit": "OK",
+    "cropHint": "Glissez les coins pour recadrer, puis touchez Appliquer."
   },
   "de": {
     "name": "Deutsch",
@@ -1545,7 +1815,7 @@ const messages = {
     "cardNoteLabel": "Kurzer Hinweis (optional)",
     "themeColor": "Farbdruck",
     "themeMono": "Schwarz-Weiß",
-    "showSteps": "Schritte unten",
+    "showSteps": "Tastenübersicht unten",
     "maskLabel": "Abdunkelung",
     "buttonsTitle": "Markierte Tasten",
     "undo": "Rückgängig",
@@ -1607,7 +1877,21 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "rotate90": "90° drehen",
+    "cropPhoto": "Zuschneiden",
+    "applyCrop": "Anwenden",
+    "cancelCrop": "Abbrechen",
+    "croppedToast": "Foto zugeschnitten. Mit Rückgängig wiederherstellen.",
+    "rotatedToast": "Um 90° gedreht.",
+    "styleOptions": "Kartenstil",
+    "stepsAsSequence": "→ Schrittpfeile zeigen",
+    "keysListPrefix": "Wichtige Tasten",
+    "emptyExportHint": "Noch keine Taste markiert. Tippe zuerst auf eine Taste im Foto.",
+    "photoNotPersisted": "Das große Foto wurde nicht gespeichert. Bitte erneut wählen.",
+    "deletedMarker": "Taste entfernt. Mit Rückgängig wiederherstellen.",
+    "doneEdit": "Fertig",
+    "cropHint": "Ecken oder Rahmen ziehen und dann Anwenden tippen."
   },
   "it": {
     "name": "Italiano",
@@ -1625,7 +1909,7 @@ const messages = {
     "cardNoteLabel": "Nota breve (opzionale)",
     "themeColor": "Colori",
     "themeMono": "Bianco e nero",
-    "showSteps": "Passi in basso",
+    "showSteps": "Riepilogo in basso",
     "maskLabel": "Oscura sfondo",
     "buttonsTitle": "Tasti selezionati",
     "undo": "Annulla",
@@ -1687,7 +1971,21 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "rotate90": "Ruota 90°",
+    "cropPhoto": "Ritaglia",
+    "applyCrop": "Applica",
+    "cancelCrop": "Annulla",
+    "croppedToast": "Foto ritagliata. Tocca Annulla per ripristinare.",
+    "rotatedToast": "Ruotato di 90°.",
+    "styleOptions": "Stile scheda",
+    "stepsAsSequence": "Aggiungi frecce →",
+    "keysListPrefix": "Tasti principali",
+    "emptyExportHint": "Nessun tasto segnato. Tocca prima un tasto sulla foto.",
+    "photoNotPersisted": "La foto grande precedente non è stata salvata. Reimportala.",
+    "deletedMarker": "Tasto rimosso. Tocca Annulla per ripristinare.",
+    "doneEdit": "Fatto",
+    "cropHint": "Trascina gli angoli per ritagliare, poi tocca Applica."
   },
   "ru": {
     "name": "Русский",
@@ -1705,7 +2003,7 @@ const messages = {
     "cardNoteLabel": "Подсказка",
     "themeColor": "Цвет",
     "themeMono": "Ч/Б печать",
-    "showSteps": "Шаги внизу",
+    "showSteps": "Список кнопок внизу",
     "maskLabel": "Затемнение",
     "buttonsTitle": "Выбранные кнопки",
     "undo": "Отменить",
@@ -1767,7 +2065,21 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "rotate90": "Повернуть 90°",
+    "cropPhoto": "Обрезать",
+    "applyCrop": "Применить",
+    "cancelCrop": "Отмена",
+    "croppedToast": "Фото обрезано. Нажмите Отменить для возврата.",
+    "rotatedToast": "Повёрнуто на 90°.",
+    "styleOptions": "Стиль карточки",
+    "stepsAsSequence": "Добавить стрелки →",
+    "keysListPrefix": "Нужные кнопки",
+    "emptyExportHint": "Кнопки ещё не отмечены. Сначала нажмите на кнопку на фото.",
+    "photoNotPersisted": "Прежнее большое фото не сохранилось. Загрузите его снова.",
+    "deletedMarker": "Кнопка удалена. Нажмите Отменить для возврата.",
+    "doneEdit": "Готово",
+    "cropHint": "Потяните углы рамки и нажмите Применить."
   },
   "tr": {
     "name": "Türkçe",
@@ -1785,7 +2097,7 @@ const messages = {
     "cardNoteLabel": "Kısa not (isteğe bağlı)",
     "themeColor": "Renkli",
     "themeMono": "Siyah-Beyaz",
-    "showSteps": "Alt adımlar",
+    "showSteps": "Alt tuş özeti",
     "maskLabel": "Arka plan karartma",
     "buttonsTitle": "Seçili tuşlar",
     "undo": "Geri al",
@@ -1847,7 +2159,21 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "rotate90": "90° döndür",
+    "cropPhoto": "Kırp",
+    "applyCrop": "Uygula",
+    "cancelCrop": "İptal",
+    "croppedToast": "Fotoğraf kırpıldı. Geri al ile döndürebilirsiniz.",
+    "rotatedToast": "90° döndürüldü.",
+    "styleOptions": "Kart stili",
+    "stepsAsSequence": "→ Adım okları ekle",
+    "keysListPrefix": "Önemli tuşlar",
+    "emptyExportHint": "Henüz tuş işaretlenmedi. Önce fotoğrafta bir tuşa dokunun.",
+    "photoNotPersisted": "Önceki büyük fotoğraf kaydedilmedi. Yeniden seçin.",
+    "deletedMarker": "Tuş kaldırıldı. Geri al ile kurtarabilirsiniz.",
+    "doneEdit": "Bitti",
+    "cropHint": "Köşeleri sürükleyip kırpın ve Uygula seçeneğine dokunun."
   },
   "ar": {
     "name": "العربية",
@@ -1865,7 +2191,7 @@ const messages = {
     "cardNoteLabel": "ملاحظة قصيرة",
     "themeColor": "ملوّن",
     "themeMono": "أبيض وأسود",
-    "showSteps": "الخطوات بالأسفل",
+    "showSteps": "ملخص الأزرار بالأسفل",
     "maskLabel": "تعتيم الخلفية",
     "buttonsTitle": "الأزرار المحددة",
     "undo": "تراجع",
@@ -1927,7 +2253,21 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "rotate90": "تدوير 90°",
+    "cropPhoto": "قص",
+    "applyCrop": "تطبيق القص",
+    "cancelCrop": "إلغاء",
+    "croppedToast": "تم قص الصورة. اضغط تراجع للاستعادة.",
+    "rotatedToast": "تم التدوير 90°.",
+    "styleOptions": "نمط البطاقة",
+    "stepsAsSequence": "إضافة أسهم الترتيب →",
+    "keysListPrefix": "الأزرار المهمة",
+    "emptyExportHint": "لم تحدد أي زر بعد. اضغط على زر في الصورة أولًا.",
+    "photoNotPersisted": "لم تُحفظ الصورة الكبيرة السابقة. أعد استيرادها لمحاذاة العلامات.",
+    "deletedMarker": "تم حذف الزر. اضغط تراجع للاستعادة.",
+    "doneEdit": "تم",
+    "cropHint": "اسحب الزوايا لتحديد القص ثم اضغط تطبيق القص."
   },
   "hi": {
     "name": "हिन्दी",
@@ -1945,7 +2285,7 @@ const messages = {
     "cardNoteLabel": "छोटा नोट",
     "themeColor": "रंगीन",
     "themeMono": "ब्लैक-एंड-व्हाइट",
-    "showSteps": "नीचे चरण",
+    "showSteps": "नीचे मुख्य बटन सूची",
     "maskLabel": "पृष्ठभूमि धुंधली",
     "buttonsTitle": "चुने हुए बटन",
     "undo": "वापस लें",
@@ -2007,7 +2347,21 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "rotate90": "90° घुमाएँ",
+    "cropPhoto": "क्रॉप",
+    "applyCrop": "क्रॉप लागू करें",
+    "cancelCrop": "रद्द करें",
+    "croppedToast": "फ़ोटो क्रॉप हो गई। वापस लेने के लिए वापस लें दबाएँ।",
+    "rotatedToast": "90° घुमाया गया।",
+    "styleOptions": "कार्ड शैली",
+    "stepsAsSequence": "→ क्रम तीर जोड़ें",
+    "keysListPrefix": "मुख्य बटन",
+    "emptyExportHint": "अभी कोई बटन नहीं चुना गया। पहले फ़ोटो पर बटन टैप करें।",
+    "photoNotPersisted": "पिछली बड़ी फ़ोटो सहेजी नहीं गई थी। कृपया फिर से चुनें।",
+    "deletedMarker": "बटन हटाया गया। वापस लें से लौटाएँ।",
+    "doneEdit": "हो गया",
+    "cropHint": "कोने खींचकर क्रॉप सेट करें और क्रॉप लागू करें दबाएँ।"
   },
   "bn": {
     "name": "বাংলা",
@@ -2025,7 +2379,7 @@ const messages = {
     "cardNoteLabel": "ছোট নোট",
     "themeColor": "রঙিন",
     "themeMono": "সাদা-কালো",
-    "showSteps": "নিচে ধাপ",
+    "showSteps": "নিচে বোতাম তালিকা",
     "maskLabel": "পিছন অন্ধকার",
     "buttonsTitle": "বাছাই করা বোতাম",
     "undo": "ফিরুন",
@@ -2087,7 +2441,21 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "rotate90": "90° ঘোরান",
+    "cropPhoto": "ক্রপ",
+    "applyCrop": "প্রয়োগ করুন",
+    "cancelCrop": "বাতিল",
+    "croppedToast": "ছবি ক্রপ হয়েছে। ফিরুন চেপে আগের অবস্থায় ফিরুন।",
+    "rotatedToast": "90° ঘোরানো হয়েছে।",
+    "styleOptions": "কার্ডের ধরন",
+    "stepsAsSequence": "→ ধাপ তীর যোগ করুন",
+    "keysListPrefix": "দরকারি বোতাম",
+    "emptyExportHint": "এখনো কোনো বোতাম বাছাই হয়নি। আগে ছবিতে ট্যাপ করুন।",
+    "photoNotPersisted": "আগের বড় ছবি সংরক্ষিত হয়নি। আবার নির্বাচন করুন।",
+    "deletedMarker": "বোতাম সরানো হয়েছে। ফিরুন চেপে পুনরুদ্ধার করুন।",
+    "doneEdit": "সম্পন্ন",
+    "cropHint": "কোণা টেনে ক্রপ ঠিক করুন এবং প্রয়োগ করুন চাপুন।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2105,7 +2473,7 @@ const messages = {
     "cardNoteLabel": "Catatan singkat",
     "themeColor": "Berwarna",
     "themeMono": "Hitam putih",
-    "showSteps": "Langkah bawah",
+    "showSteps": "Ringkasan tombol bawah",
     "maskLabel": "Gelapkan latar",
     "buttonsTitle": "Tombol terpilih",
     "undo": "Urungkan",
@@ -2167,7 +2535,21 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "rotate90": "Putar 90°",
+    "cropPhoto": "Potong",
+    "applyCrop": "Terapkan",
+    "cancelCrop": "Batal",
+    "croppedToast": "Foto dipotong. Tekan Urungkan untuk mengembalikan.",
+    "rotatedToast": "Diputar 90°.",
+    "styleOptions": "Gaya kartu",
+    "stepsAsSequence": "Tambah panah langkah →",
+    "keysListPrefix": "Tombol utama",
+    "emptyExportHint": "Belum ada tombol ditandai. Ketuk tombol di foto dulu.",
+    "photoNotPersisted": "Foto besar sebelumnya tidak tersimpan. Impor ulang foto.",
+    "deletedMarker": "Tombol dihapus. Tekan Urungkan untuk memulihkan.",
+    "doneEdit": "Selesai",
+    "cropHint": "Seret sudut untuk memotong lalu ketuk Terapkan."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2185,7 +2567,7 @@ const messages = {
     "cardNoteLabel": "Ghi chú ngắn",
     "themeColor": "In màu",
     "themeMono": "Trắng đen",
-    "showSteps": "Bước ở dưới",
+    "showSteps": "Tóm tắt nút bên dưới",
     "maskLabel": "Làm tối nền",
     "buttonsTitle": "Nút đã chọn",
     "undo": "Hoàn tác",
@@ -2247,7 +2629,21 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "rotate90": "Xoay 90°",
+    "cropPhoto": "Cắt ảnh",
+    "applyCrop": "Áp dụng",
+    "cancelCrop": "Hủy",
+    "croppedToast": "Đã cắt ảnh. Nhấn Hoàn tác để khôi phục.",
+    "rotatedToast": "Đã xoay 90°.",
+    "styleOptions": "Kiểu thẻ",
+    "stepsAsSequence": "Thêm mũi tên thứ tự →",
+    "keysListPrefix": "Các nút chính",
+    "emptyExportHint": "Chưa đánh dấu nút nào. Hãy chạm vào nút trên ảnh trước.",
+    "photoNotPersisted": "Ảnh lớn trước đó không được lưu. Hãy nhập lại ảnh.",
+    "deletedMarker": "Đã xóa nút. Nhấn Hoàn tác để khôi phục.",
+    "doneEdit": "Xong",
+    "cropHint": "Kéo các góc để cắt rồi nhấn Áp dụng."
   },
   "th": {
     "name": "ไทย",
@@ -2265,7 +2661,7 @@ const messages = {
     "cardNoteLabel": "โน้ตสั้น ๆ",
     "themeColor": "พิมพ์สี",
     "themeMono": "ขาวดำ",
-    "showSteps": "ขั้นตอนด้านล่าง",
+    "showSteps": "สรุปปุ่มด้านล่าง",
     "maskLabel": "ลดแสงพื้นหลัง",
     "buttonsTitle": "ปุ่มที่เลือก",
     "undo": "ย้อนกลับ",
@@ -2327,7 +2723,21 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "rotate90": "หมุน 90°",
+    "cropPhoto": "ครอบตัด",
+    "applyCrop": "ใช้การครอบตัด",
+    "cancelCrop": "ยกเลิก",
+    "croppedToast": "ครอบตัดรูปแล้ว กดย้อนกลับเพื่อคืนค่า",
+    "rotatedToast": "หมุน 90° แล้ว",
+    "styleOptions": "รูปแบบการ์ด",
+    "stepsAsSequence": "เพิ่มลูกศรลำดับ →",
+    "keysListPrefix": "ปุ่มที่ใช้บ่อย",
+    "emptyExportHint": "ยังไม่ได้เลือกปุ่ม แตะปุ่มบนรูปก่อน",
+    "photoNotPersisted": "รูปใหญ่ก่อนหน้าไม่ได้บันทึกไว้ กรุณาเลือกรูปใหม่",
+    "deletedMarker": "ลบปุ่มแล้ว กดย้อนกลับเพื่อกู้คืน",
+    "doneEdit": "เสร็จ",
+    "cropHint": "ลากมุมเพื่อปรับกรอบ แล้วกดใช้การครอบตัด"
   }
 };
 
@@ -2430,6 +2840,7 @@ let state = {
   theme: 'color', // 'color' | 'mono'
   maskOpacity: 60,
   showSteps: true,
+  stepsAsSequence: false,
   markers: []
 };
 let photoCanvas = document.createElement('canvas');
@@ -2439,6 +2850,9 @@ let undoStack = [];
 let nextId = 1;
 let lastLayout = null;
 let dragState = null;
+let cropMode = false;
+let cropRect = null;
+let pendingPhotoLostNotice = false;
 let clearArmed = false;
 let clearTimer = 0;
 let toastTimer = 0;
@@ -2446,40 +2860,70 @@ let dirtyFlag = false;
 
 window.hasUnsavedWork = () => dirtyFlag || state.hasCustomPhoto;
 
-function makeSnapshot() {
-  return JSON.stringify({
-    presetId: state.presetId,
-    title: state.title,
-    note: state.note,
-    theme: state.theme,
-    maskOpacity: state.maskOpacity,
-    showSteps: state.showSteps,
-    markers: state.markers
-  });
+function clonePhotoCanvas(source) {
+  const copy = document.createElement('canvas');
+  copy.width = source.width || 1;
+  copy.height = source.height || 1;
+  copy.getContext('2d').drawImage(source, 0, 0);
+  return copy;
 }
 
-function pushUndo() {
+function makeSnapshot() {
+  return {
+    json: JSON.stringify({
+      presetId: state.presetId,
+      hasCustomPhoto: state.hasCustomPhoto,
+      title: state.title,
+      note: state.note,
+      theme: state.theme,
+      maskOpacity: state.maskOpacity,
+      showSteps: state.showSteps,
+      stepsAsSequence: state.stepsAsSequence,
+      markers: state.markers
+    }),
+    photoDataUrl,
+    photoCanvasCopy: state.hasCustomPhoto ? clonePhotoCanvas(photoCanvas) : null
+  };
+}
+
+function pushUndo(force = false) {
   const snap = makeSnapshot();
-  if (undoStack[undoStack.length - 1] !== snap) {
+  const prev = undoStack[undoStack.length - 1];
+  if (force || !prev || prev.json !== snap.json || prev.photoDataUrl !== snap.photoDataUrl) {
     undoStack.push(snap);
-    if (undoStack.length > 30) undoStack.shift();
+    if (undoStack.length > 20) undoStack.shift();
   }
   el('undoBtn').disabled = undoStack.length === 0;
   dirtyFlag = true;
 }
 
-function restoreSnapshot(raw) {
+function restoreSnapshot(entry) {
   try {
+    const raw = typeof entry === 'string' ? entry : entry?.json;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.markers)) return false;
+    cropMode = false;
+    cropRect = null;
     state.presetId = parsed.presetId || state.presetId;
+    state.hasCustomPhoto = Boolean(parsed.hasCustomPhoto);
     state.title = typeof parsed.title === 'string' ? parsed.title : state.title;
     state.note = typeof parsed.note === 'string' ? parsed.note : state.note;
     state.theme = parsed.theme === 'mono' ? 'mono' : 'color';
     state.maskOpacity = clamp(Number(parsed.maskOpacity) || 60, 20, 80);
     state.showSteps = parsed.showSteps !== false;
+    state.stepsAsSequence = Boolean(parsed.stepsAsSequence);
     state.markers = sanitizeMarkers(parsed.markers);
     selectedId = state.markers[0]?.id ?? null;
+    if (state.hasCustomPhoto && entry && entry.photoCanvasCopy) {
+      photoCanvas.width = entry.photoCanvasCopy.width;
+      photoCanvas.height = entry.photoCanvasCopy.height;
+      photoCanvas.getContext('2d').drawImage(entry.photoCanvasCopy, 0, 0);
+      photoDataUrl = entry.photoDataUrl ?? null;
+    } else {
+      state.hasCustomPhoto = false;
+      photoDataUrl = null;
+      drawPresetRemote(state.presetId);
+    }
     syncInputsFromState();
     saveState();
     renderAll();
@@ -2525,6 +2969,7 @@ function saveState() {
       theme: state.theme,
       maskOpacity: state.maskOpacity,
       showSteps: state.showSteps,
+      stepsAsSequence: state.stepsAsSequence,
       markers: state.markers,
       photo: photoDataUrl && photoDataUrl.length <= 1200000 ? photoDataUrl : null
     };
@@ -2546,6 +2991,7 @@ function loadState() {
     state.theme = parsed.theme === 'mono' ? 'mono' : 'color';
     state.maskOpacity = clamp(Number(parsed.maskOpacity) || 60, 20, 80);
     state.showSteps = parsed.showSteps !== false;
+    state.stepsAsSequence = Boolean(parsed.stepsAsSequence);
     state.markers = sanitizeMarkers(parsed.markers);
     selectedId = state.markers[0]?.id ?? null;
     if (parsed.hasCustomPhoto && typeof parsed.photo === 'string' && parsed.photo.startsWith('data:image/')) {
@@ -2554,6 +3000,9 @@ function loadState() {
       drawPresetRemote(state.presetId); // immediate placeholder until image decodes
       decodeDataUrlToPhoto(parsed.photo);
     } else {
+      if (parsed.hasCustomPhoto && !parsed.photo) {
+        pendingPhotoLostNotice = true;
+      }
       state.hasCustomPhoto = false;
       drawPresetRemote(state.presetId);
     }
@@ -2565,7 +3014,9 @@ function loadState() {
 
 function applyPreset(id, recordUndo = true) {
   const demo = PRESET_DEMOS[id] || PRESET_DEMOS.tv;
-  if (recordUndo && state.markers.length) pushUndo();
+  if (recordUndo && (state.markers.length || state.hasCustomPhoto)) pushUndo(true);
+  cropMode = false;
+  cropRect = null;
   state.presetId = id;
   state.hasCustomPhoto = false;
   photoDataUrl = null;
@@ -2590,8 +3041,20 @@ function showToast(msg, ms = 2400) {
   const node = el('toast');
   node.textContent = msg;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, ms);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+        node.hidePopover();
+      }
+    } catch {}
+    node.hidden = true;
+  }, ms);
 }
 
 // Drawing utilities
@@ -2862,6 +3325,112 @@ function decodeDataUrlToPhoto(dataUrl) {
   img.setAttribute('src', dataUrl);
 }
 
+function compressPhotoForStorage() {
+  const persistCanvas = document.createElement('canvas');
+  const pScale = Math.min(1, 900 / Math.max(photoCanvas.width || 1, photoCanvas.height || 1));
+  persistCanvas.width = Math.max(1, Math.round((photoCanvas.width || 1) * pScale));
+  persistCanvas.height = Math.max(1, Math.round((photoCanvas.height || 1) * pScale));
+  persistCanvas.getContext('2d').drawImage(photoCanvas, 0, 0, persistCanvas.width, persistCanvas.height);
+  const compressed = persistCanvas.toDataURL('image/jpeg', 0.72);
+  return compressed.length <= 1200000 ? compressed : null;
+}
+
+function rotatePhoto90() {
+  if (!state.hasCustomPhoto) return;
+  pushUndo(true);
+  cropMode = false;
+  cropRect = null;
+  const oldW = photoCanvas.width || 1;
+  const oldH = photoCanvas.height || 1;
+  const temp = clonePhotoCanvas(photoCanvas);
+  photoCanvas.width = oldH;
+  photoCanvas.height = oldW;
+  const c = photoCanvas.getContext('2d');
+  c.save();
+  c.translate(oldH, 0);
+  c.rotate(Math.PI / 2);
+  c.drawImage(temp, 0, 0);
+  c.restore();
+
+  // Rotate existing markers 90 deg clockwise in normalized coordinates
+  for (const m of state.markers) {
+    const nx = clamp(1 - m.y - m.h, 0, 1);
+    const ny = clamp(m.x, 0, 1);
+    const nw = clamp(m.h, 0.07, 1 - nx);
+    const nh = clamp(m.w, 0.045, 1 - ny);
+    m.x = nx;
+    m.y = ny;
+    m.w = nw;
+    m.h = nh;
+  }
+
+  photoDataUrl = compressPhotoForStorage();
+  saveState();
+  renderAll();
+  showToast(T().rotatedToast);
+}
+
+function enterCropMode() {
+  if (!state.hasCustomPhoto) return;
+  cropMode = true;
+  cropRect = { x: 0.1, y: 0.08, w: 0.8, h: 0.84 };
+  syncInputsFromState();
+  renderCard(false);
+  renderMobileEditBar();
+}
+
+function cancelCropMode() {
+  cropMode = false;
+  cropRect = null;
+  syncInputsFromState();
+  renderCard(false);
+  renderMobileEditBar();
+}
+
+function applyCrop() {
+  if (!state.hasCustomPhoto || !cropMode || !cropRect) return;
+  const srcW = photoCanvas.width || 1;
+  const srcH = photoCanvas.height || 1;
+  const sx = Math.round(cropRect.x * srcW);
+  const sy = Math.round(cropRect.y * srcH);
+  const sw = Math.max(40, Math.round(cropRect.w * srcW));
+  const sh = Math.max(40, Math.round(cropRect.h * srcH));
+  const rx0 = sx / srcW;
+  const ry0 = sy / srcH;
+  const rw0 = sw / srcW;
+  const rh0 = sh / srcH;
+
+  pushUndo(true);
+  const temp = clonePhotoCanvas(photoCanvas);
+  photoCanvas.width = sw;
+  photoCanvas.height = sh;
+  photoCanvas.getContext('2d').drawImage(temp, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  // Remap existing markers into cropped space; drop markers whose center falls outside
+  const remapped = [];
+  for (const m of state.markers) {
+    const cx = m.x + m.w / 2;
+    const cy = m.y + m.h / 2;
+    if (cx < rx0 || cx > rx0 + rw0 || cy < ry0 || cy > ry0 + rh0) continue;
+    const nw = clamp(m.w / rw0, 0.07, 0.85);
+    const nh = clamp(m.h / rh0, 0.045, 0.45);
+    const nx = clamp((m.x - rx0) / rw0, 0, 1 - nw);
+    const ny = clamp((m.y - ry0) / rh0, 0, 1 - nh);
+    remapped.push({ ...m, x: nx, y: ny, w: nw, h: nh });
+  }
+  state.markers = remapped;
+  if (!state.markers.some(m => m.id === selectedId)) {
+    selectedId = state.markers[0]?.id ?? null;
+  }
+
+  cropMode = false;
+  cropRect = null;
+  photoDataUrl = compressPhotoForStorage();
+  saveState();
+  renderAll();
+  showToast(T().croppedToast);
+}
+
 async function handleImageFile(file) {
   if (!file) return;
   try {
@@ -2874,11 +3443,12 @@ async function handleImageFile(file) {
       }
     }
     const maxSide = 1400;
+    const nextCanvas = document.createElement('canvas');
     if (bitmap) {
       const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-      photoCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      photoCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      photoCanvas.getContext('2d').drawImage(bitmap, 0, 0, photoCanvas.width, photoCanvas.height);
+      nextCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      nextCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      nextCanvas.getContext('2d').drawImage(bitmap, 0, 0, nextCanvas.width, nextCanvas.height);
       if (typeof bitmap.close === 'function') bitmap.close();
     } else {
       await new Promise((resolve, reject) => {
@@ -2889,9 +3459,9 @@ async function handleImageFile(file) {
           img.onerror = reject;
           img.onload = () => {
             const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            photoCanvas.width = Math.max(1, Math.round(img.width * scale));
-            photoCanvas.height = Math.max(1, Math.round(img.height * scale));
-            photoCanvas.getContext('2d').drawImage(img, 0, 0, photoCanvas.width, photoCanvas.height);
+            nextCanvas.width = Math.max(1, Math.round(img.width * scale));
+            nextCanvas.height = Math.max(1, Math.round(img.height * scale));
+            nextCanvas.getContext('2d').drawImage(img, 0, 0, nextCanvas.width, nextCanvas.height);
             resolve();
           };
           img.setAttribute('src', String(reader.result));
@@ -2899,18 +3469,17 @@ async function handleImageFile(file) {
         reader.readAsDataURL(file);
       });
     }
-    // Prepare compact JPEG copy for browser persistence
-    const persistCanvas = document.createElement('canvas');
-    const pScale = Math.min(1, 900 / Math.max(photoCanvas.width, photoCanvas.height));
-    persistCanvas.width = Math.max(1, Math.round(photoCanvas.width * pScale));
-    persistCanvas.height = Math.max(1, Math.round(photoCanvas.height * pScale));
-    persistCanvas.getContext('2d').drawImage(photoCanvas, 0, 0, persistCanvas.width, persistCanvas.height);
-    const compressed = persistCanvas.toDataURL('image/jpeg', 0.72);
-    photoDataUrl = compressed.length <= 1200000 ? compressed : null;
+
+    pushUndo(true);
+    cropMode = false;
+    cropRect = null;
+    photoCanvas.width = nextCanvas.width;
+    photoCanvas.height = nextCanvas.height;
+    photoCanvas.getContext('2d').drawImage(nextCanvas, 0, 0);
+    photoDataUrl = compressPhotoForStorage();
     if (!photoDataUrl) showToast(T().storagePhotoSkipped, 3500);
     else showToast(T().photoLoaded);
 
-    pushUndo();
     state.hasCustomPhoto = true;
     state.markers = [];
     selectedId = null;
@@ -2921,41 +3490,46 @@ async function handleImageFile(file) {
   }
 }
 
-// Compute balanced, collision-free label positions on left/right rails
+// Compute balanced, collision-free label positions on left/right rails (strict aspect ratio!)
 function computeCardLayout() {
   const W = CARD_WIDTH;
   const padX = 36;
   const headerH = state.note.trim() ? 174 : 122;
   const footerH = 66;
-  const sideRailW = 292;
-  const centerGap = 24;
-  const photoMaxW = W - padX * 2 - sideRailW * 2 - centerGap * 2; // ~376px wide clean column for vertical remotes
   const imgRatio = (photoCanvas.width || 520) / Math.max(1, photoCanvas.height || 1200);
 
-  // Adapt nicely if user uploads a wider landscape photo (use top/bottom rails or shrink side rails gracefully)
-  let photoW, photoH, photoX, photoY, leftRailX, rightRailX, railW;
+  let photoW, photoH, photoX, photoY, leftRailX, rightRailX, gap, minStageH;
   if (imgRatio > 1.08) {
-    railW = 248;
-    photoW = W - padX * 2 - railW * 2 - 28;
-    photoH = clamp(Math.round(photoW / imgRatio), 320, 620);
-    leftRailX = padX;
-    photoX = Math.round((W - photoW) / 2);
-    rightRailX = photoX + photoW + 14;
-  } else {
-    railW = sideRailW;
-    const minPhotoW = 368;
-    photoW = Math.max(minPhotoW, photoMaxW);
-    photoH = Math.round(photoW / imgRatio);
-    // Keep card crisp and tall-friendly for LINE mobile view & A4 print
-    if (photoH > 1060) {
-      photoH = 1060;
-      photoW = Math.max(300, Math.round(photoH * imgRatio));
-    } else if (photoH < 640) {
-      photoH = 640;
+    // Landscape photo: strictly preserve aspect ratio without vertical stretching
+    const railW = 244;
+    gap = 24;
+    const maxW = W - padX * 2 - railW * 2 - gap * 2;
+    const maxH = 620;
+    photoW = maxW;
+    photoH = Math.max(120, Math.round(photoW / imgRatio));
+    if (photoH > maxH) {
+      photoH = maxH;
+      photoW = Math.max(160, Math.round(photoH * imgRatio));
     }
     photoX = Math.round((W - photoW) / 2);
     leftRailX = padX;
-    rightRailX = photoX + photoW + centerGap;
+    rightRailX = photoX + photoW + gap;
+    minStageH = 420;
+  } else {
+    // Portrait or square photo: strictly preserve aspect ratio (3:4, 9:16, 1:1 all zero distortion)
+    gap = 28;
+    const maxW = imgRatio > 0.65 ? 430 : 376;
+    const maxH = 1060;
+    photoW = maxW;
+    photoH = Math.max(160, Math.round(photoW / imgRatio));
+    if (photoH > maxH) {
+      photoH = maxH;
+      photoW = Math.max(160, Math.round(photoH * imgRatio));
+    }
+    photoX = Math.round((W - photoW) / 2);
+    leftRailX = padX;
+    rightRailX = photoX + photoW + gap;
+    minStageH = 520;
   }
 
   photoY = headerH + 14;
@@ -2995,7 +3569,7 @@ function computeCardLayout() {
     if (!group.length) return 0;
     return group.reduce((s, it) => s + it.boxH, 0) + minGap * (group.length - 1) + 24;
   };
-  const stageH = Math.max(photoH, needSideHeight('left'), needSideHeight('right'));
+  const stageH = Math.max(photoH, needSideHeight('left'), needSideHeight('right'), minStageH);
   const stageY = headerH + 14;
   const finalPhotoY = stageY + Math.round((stageH - photoH) / 2);
 
@@ -3009,7 +3583,7 @@ function computeCardLayout() {
     }
   }
 
-  // Iterative vertical push-apart collision avoidance per side
+  // Iterative vertical push-apart collision avoidance per side + staggered leader-line lanes
   for (const side of ['left', 'right']) {
     const group = items.filter(it => it.side === side).sort((a, b) => a.cy - b.cy);
     if (!group.length) continue;
@@ -3045,10 +3619,14 @@ function computeCardLayout() {
         group[i].y = Math.max(group[i].y, group[i - 1].y + group[i - 1].boxH + minGap);
       }
     }
-    for (const it of group) {
+    const laneSpan = Math.max(8, gap - 12);
+    for (let i = 0; i < group.length; i++) {
+      const it = group[i];
       it.lx = side === 'left' ? leftRailX : rightRailX;
-      it.lw = side === 'left' ? (photoX - centerGap - leftRailX) : (W - padX - rightRailX);
+      it.lw = side === 'left' ? (photoX - gap - leftRailX) : (W - padX - rightRailX);
       it.anchorY = it.y + it.boxH / 2;
+      const laneOffset = 6 + (group.length > 1 ? (i * laneSpan) / (group.length - 1) : laneSpan / 2);
+      it.midX = side === 'left' ? photoX - laneOffset : photoX + photoW + laneOffset;
     }
   }
 
@@ -3132,7 +3710,17 @@ function renderCard(forExport = false) {
   ctx.drawImage(photoCanvas, photoX, photoY, photoW, photoH);
 
   // Even-odd dim mask leaving chosen buttons bright & crystal clear!
-  if (items.length > 0) {
+  if (cropMode && !forExport && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    ctx.fillStyle = 'rgba(20, 24, 21, 0.62)';
+    ctx.beginPath();
+    ctx.rect(photoX, photoY, photoW, photoH);
+    ctx.rect(cx, cy, cw, ch);
+    ctx.fill('evenodd');
+  } else if (items.length > 0) {
     const alpha = clamp(state.maskOpacity, 20, 80) / 100;
     ctx.fillStyle = isMono ? `rgba(255,255,255,${Math.min(0.84, alpha + 0.08)})` : `rgba(24,28,25,${alpha})`;
     ctx.beginPath();
@@ -3156,14 +3744,45 @@ function renderCard(forExport = false) {
   roundRectPath(ctx, photoX, photoY, photoW, photoH, 20);
   ctx.stroke();
 
-  // Leader lines first (with crisp white halo so they read effortlessly over any background)
+  // Interactive crop overlay (never drawn on export)
+  if (cropMode && !forExport && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(cx, cy, cw, ch);
+    ctx.strokeStyle = '#345747';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.strokeRect(cx, cy, cw, ch);
+    ctx.setLineDash([]);
+    const corners = [
+      [cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]
+    ];
+    for (const [hx, hy] of corners) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#345747';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Leader lines first (staggered lanes with crisp white halo so they never overlap)
   for (const it of items) {
     const c = getMarkerColors(it.m);
     const startX = it.side === 'left' ? it.rx : it.rx + it.rw;
     const startY = it.cy;
     const endX = it.side === 'left' ? it.lx + it.lw : it.lx;
     const endY = it.anchorY;
-    const midX = it.side === 'left' ? photoX - 18 : photoX + photoW + 18;
+    const midX = it.midX ?? (it.side === 'left' ? photoX - 18 : photoX + photoW + 18);
 
     const strokeElbow = (strokeStyle, width) => {
       ctx.strokeStyle = strokeStyle;
@@ -3290,7 +3909,7 @@ function renderCard(forExport = false) {
     }
   }
 
-  // Bottom quick-step bar
+  // Bottom quick-summary bar (parallel list by default; optional → sequence arrows)
   if (stepsH > 0) {
     ctx.fillStyle = isMono ? '#f4f4f2' : '#eeece3';
     roundRectPath(ctx, 44, stepsY, W - 88, stepsH, 16);
@@ -3300,18 +3919,20 @@ function renderCard(forExport = false) {
     ctx.stroke();
 
     const parts = items.map(it => `${CIRCLED_NUMS[it.idx] || (it.idx + 1)} ${it.m.label.trim() || T().newButtonLabel}`);
+    const sep = state.stepsAsSequence ? '  →  ' : '  ·  ';
+    const prefix = state.stepsAsSequence ? T().stepsPrefix : T().keysListPrefix;
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (items.length <= 4) {
-      const line = `${T().stepsPrefix}： ` + parts.join('  →  ');
+      const line = `${prefix}： ` + parts.join(sep);
       const sf = fitText(ctx, line, W - 128, 28, '700', 18);
       ctx.font = sf.font;
       ctx.fillText(line, W / 2, stepsY + stepsH / 2 + 1);
     } else {
       const half = Math.ceil(parts.length / 2);
-      const l1 = `${T().stepsPrefix}： ` + parts.slice(0, half).join('  →  ');
-      const l2 = '→  ' + parts.slice(half).join('  →  ');
+      const l1 = `${prefix}： ` + parts.slice(0, half).join(sep);
+      const l2 = (state.stepsAsSequence ? '→  ' : '') + parts.slice(half).join(sep);
       const sf1 = fitText(ctx, l1, W - 128, 27, '700', 18);
       const sf2 = fitText(ctx, l2, W - 128, 27, '700', 18);
       ctx.font = sf1.font;
@@ -3349,6 +3970,32 @@ canvas.addEventListener('pointerdown', ev => {
   const pt = canvasPoint(ev);
   const { photoX, photoY, photoW, photoH, items } = lastLayout;
 
+  // 0) Crop mode pointer interaction
+  if (cropMode && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    const handles = [
+      { id: 'nw', x: cx, y: cy },
+      { id: 'ne', x: cx + cw, y: cy },
+      { id: 'sw', x: cx, y: cy + ch },
+      { id: 'se', x: cx + cw, y: cy + ch }
+    ];
+    for (const h of handles) {
+      if (Math.hypot(pt.x - h.x, pt.y - h.y) <= 34) {
+        canvas.setPointerCapture(ev.pointerId);
+        dragState = { mode: 'crop', handle: h.id, startX: pt.x, startY: pt.y, orig: { ...cropRect } };
+        return;
+      }
+    }
+    if (pt.x >= cx && pt.x <= cx + cw && pt.y >= cy && pt.y <= cy + ch) {
+      canvas.setPointerCapture(ev.pointerId);
+      dragState = { mode: 'crop', handle: 'move', startX: pt.x, startY: pt.y, orig: { ...cropRect } };
+    }
+    return;
+  }
+
   // 1) Check label cards first for quick focus
   for (const it of items) {
     if (pt.x >= it.lx && pt.x <= it.lx + it.lw && pt.y >= it.y && pt.y <= it.y + it.boxH) {
@@ -3360,7 +4007,7 @@ canvas.addEventListener('pointerdown', ev => {
 
   // 2) Check resize handle on selected marker
   const selItem = items.find(it => it.m.id === selectedId);
-  if (selItem && Math.hypot(pt.x - (selItem.rx + selItem.rw), pt.y - (selItem.ry + selItem.rh)) <= 26) {
+  if (selItem && Math.hypot(pt.x - (selItem.rx + selItem.rw), pt.y - (selItem.ry + selItem.rh)) <= 28) {
     canvas.setPointerCapture(ev.pointerId);
     pushUndo();
     dragState = { mode: 'resize', id: selItem.m.id, startX: pt.x, startY: pt.y, orig: { ...selItem.m } };
@@ -3385,9 +4032,12 @@ canvas.addEventListener('pointerdown', ev => {
       showToast(T().maxMarkers);
       return;
     }
-    canvas.setPointerCapture(ev.pointerId);
+    if (ev.pointerType !== 'touch') {
+      canvas.setPointerCapture(ev.pointerId);
+    }
     dragState = {
       mode: 'create',
+      pointerType: ev.pointerType || 'mouse',
       startX: pt.x, startY: pt.y,
       nx0: (pt.x - photoX) / photoW,
       ny0: (pt.y - photoY) / photoH,
@@ -3396,12 +4046,37 @@ canvas.addEventListener('pointerdown', ev => {
   }
 });
 
+// Prevent page scroll on touch ONLY while actively moving/resizing a marker or cropping
+canvas.addEventListener('touchmove', ev => {
+  if (dragState && (dragState.mode === 'move' || dragState.mode === 'resize' || dragState.mode === 'crop')) {
+    ev.preventDefault();
+  }
+}, { passive: false });
+
 canvas.addEventListener('pointermove', ev => {
   if (!dragState || !lastLayout) return;
   const pt = canvasPoint(ev);
   const { photoX, photoY, photoW, photoH } = lastLayout;
   const dxN = (pt.x - dragState.startX) / photoW;
   const dyN = (pt.y - dragState.startY) / photoH;
+
+  if (dragState.mode === 'crop' && cropRect) {
+    const o = dragState.orig;
+    const minSize = 0.15;
+    if (dragState.handle === 'move') {
+      cropRect.x = clamp(o.x + dxN, 0, 1 - o.w);
+      cropRect.y = clamp(o.y + dyN, 0, 1 - o.h);
+    } else {
+      let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+      if (dragState.handle.includes('w')) x0 = clamp(o.x + dxN, 0, x1 - minSize);
+      if (dragState.handle.includes('e')) x1 = clamp(o.x + o.w + dxN, x0 + minSize, 1);
+      if (dragState.handle.includes('n')) y0 = clamp(o.y + dyN, 0, y1 - minSize);
+      if (dragState.handle.includes('s')) y1 = clamp(o.y + o.h + dyN, y0 + minSize, 1);
+      cropRect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    renderCard(false);
+    return;
+  }
 
   if (dragState.mode === 'move') {
     if (!dragState.moved && Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY) < 6) return;
@@ -3418,6 +4093,7 @@ canvas.addEventListener('pointermove', ev => {
     m.h = clamp(dragState.orig.h + dyN, 0.05, 1 - m.y);
     renderCard();
   } else if (dragState.mode === 'create') {
+    if (dragState.pointerType === 'touch') return; // Touch drag scrolls page cleanly; tap creates marker
     const dist = Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY);
     if (dist < 16 && !dragState.createdId) return;
     const nx1 = clamp((pt.x - photoX) / photoW, 0, 1);
@@ -3458,6 +4134,8 @@ function finishPointer(ev) {
   if (canvas.hasPointerCapture?.(ev.pointerId)) {
     try { canvas.releasePointerCapture(ev.pointerId); } catch {}
   }
+  if (ev.type === 'pointercancel') return;
+  if (ds.mode === 'crop') return;
   if (ds.mode === 'create' && !ds.createdId) {
     // Simple tap -> place crisp button cutout centered on tap
     pushUndo();
@@ -3477,42 +4155,77 @@ function finishPointer(ev) {
   saveState();
   renderAll();
   if (ds.mode === 'create') {
-    const input = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
-    if (input) input.focus({ preventScroll: true });
+    if (window.innerWidth <= 900) {
+      const mInput = el('mobileLabelInput');
+      if (mInput) {
+        mInput.focus();
+        try { mInput.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+      }
+    } else {
+      const input = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
+      if (input) input.focus({ preventScroll: true });
+    }
   }
 }
 
 canvas.addEventListener('pointerup', finishPointer);
 canvas.addEventListener('pointercancel', finishPointer);
 
-// Build quick label chips for single-tap editing
-function renderQuickChips() {
-  const bar = el('quickLabelBar');
-  bar.replaceChildren();
-  const chips = T().quickChips.split(',').map(s => s.trim()).filter(Boolean);
-  for (const label of chips) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'quick-chip';
-    btn.textContent = label;
-    btn.onclick = () => {
-      if (!state.markers.length) {
-        if (state.markers.length >= MAX_MARKERS) return;
-        pushUndo();
-        const m = { id: nextId++, x: 0.36, y: 0.2, w: 0.26, h: 0.085, colorIdx: 0, label, hint: '' };
-        state.markers.push(m);
-        selectedId = m.id;
-      } else {
-        const target = state.markers.find(m => m.id === selectedId) || state.markers[state.markers.length - 1];
-        pushUndo();
-        target.label = label.slice(0, 16);
-        selectedId = target.id;
-      }
-      saveState();
-      renderAll();
-    };
-    bar.append(btn);
+// Build quick label chips for single-tap editing (desktop + mobile inline bar)
+function applyQuickLabel(label) {
+  if (!state.markers.length) {
+    if (state.markers.length >= MAX_MARKERS) return;
+    pushUndo();
+    const m = { id: nextId++, x: 0.36, y: 0.2, w: 0.26, h: 0.085, colorIdx: 0, label, hint: '' };
+    state.markers.push(m);
+    selectedId = m.id;
+  } else {
+    const target = state.markers.find(m => m.id === selectedId) || state.markers[state.markers.length - 1];
+    pushUndo();
+    target.label = label.slice(0, 16);
+    selectedId = target.id;
   }
+  saveState();
+  renderAll();
+}
+
+function renderQuickChips() {
+  const chips = T().quickChips.split(',').map(s => s.trim()).filter(Boolean);
+  for (const barId of ['quickLabelBar', 'mobileQuickChips']) {
+    const bar = el(barId);
+    if (!bar) continue;
+    bar.replaceChildren();
+    for (const label of chips) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-chip';
+      btn.textContent = label;
+      btn.onclick = () => applyQuickLabel(label);
+      bar.append(btn);
+    }
+  }
+}
+
+function renderMobileEditBar() {
+  const bar = el('mobileEditBar');
+  if (!bar) return;
+  const idx = state.markers.findIndex(m => m.id === selectedId);
+  if (cropMode || idx === -1) {
+    bar.hidden = true;
+    return;
+  }
+  const m = state.markers[idx];
+  const c = getMarkerColors(m);
+  bar.hidden = false;
+  const badge = el('mobileBadge');
+  badge.textContent = String(idx + 1);
+  badge.style.background = c.color;
+  const input = el('mobileLabelInput');
+  input.placeholder = T().markerPlaceholder;
+  if (document.activeElement !== input) {
+    input.value = m.label;
+  }
+  el('mobileDelBtn').setAttribute('aria-label', T().deleteMarker);
 }
 
 function makeIconSvg(paths) {
@@ -3657,6 +4370,7 @@ function renderMarkerList() {
       if (selectedId === m.id) selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
       saveState();
       renderAll();
+      showToast(T().deletedMarker);
     };
 
     tools.append(up, down, del);
@@ -3670,6 +4384,8 @@ function syncInputsFromState() {
   el('cardTitle').value = state.title;
   el('cardNote').value = state.note;
   el('showSteps').checked = state.showSteps;
+  el('stepsAsSequence').checked = state.stepsAsSequence;
+  el('stepsSeqRow').hidden = !state.showSteps;
   el('maskOpacity').value = String(state.maskOpacity);
   el('maskValue').textContent = state.maskOpacity + '%';
   el('themeColor').classList.toggle('active', state.theme === 'color');
@@ -3678,11 +4394,24 @@ function syncInputsFromState() {
     const btn = el('preset' + pid[0].toUpperCase() + pid.slice(1));
     btn.classList.toggle('active', !state.hasCustomPhoto && state.presetId === pid);
   }
+  const photoTools = el('photoTools');
+  if (photoTools) {
+    photoTools.hidden = !state.hasCustomPhoto;
+    el('rotateBtn').hidden = cropMode;
+    el('cropBtn').hidden = cropMode;
+    el('cropApplyBtn').hidden = !cropMode;
+    el('cropCancelBtn').hidden = !cropMode;
+  }
+  const hint = el('stageHint');
+  if (hint) {
+    hint.textContent = cropMode ? T().cropHint : T().canvasHint;
+  }
 }
 
 function renderAll() {
   renderCard(false);
   renderMarkerList();
+  renderMobileEditBar();
   syncInputsFromState();
 }
 
@@ -3731,6 +4460,35 @@ el('presetTv').onclick = () => applyPreset('tv');
 el('presetAc').onclick = () => applyPreset('ac');
 el('presetBox').onclick = () => applyPreset('box');
 
+el('rotateBtn').onclick = () => rotatePhoto90();
+el('cropBtn').onclick = () => enterCropMode();
+el('cropApplyBtn').onclick = () => applyCrop();
+el('cropCancelBtn').onclick = () => cancelCropMode();
+
+el('mobileLabelInput').oninput = () => {
+  const m = state.markers.find(item => item.id === selectedId);
+  if (!m) return;
+  m.label = el('mobileLabelInput').value;
+  dirtyFlag = true;
+  saveState();
+  renderCard(false);
+  const sideInput = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
+  if (sideInput && sideInput.value !== m.label) sideInput.value = m.label;
+};
+el('mobileDelBtn').onclick = () => {
+  const idx = state.markers.findIndex(m => m.id === selectedId);
+  if (idx === -1) return;
+  pushUndo();
+  state.markers.splice(idx, 1);
+  selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
+  saveState();
+  renderAll();
+  showToast(T().deletedMarker);
+};
+el('mobileDoneBtn').onclick = () => {
+  el('mobileLabelInput').blur();
+};
+
 el('cardTitle').oninput = () => {
   state.title = el('cardTitle').value;
   dirtyFlag = true;
@@ -3758,6 +4516,13 @@ el('themeMono').onclick = () => {
 el('showSteps').onchange = () => {
   pushUndo();
   state.showSteps = el('showSteps').checked;
+  el('stepsSeqRow').hidden = !state.showSteps;
+  saveState();
+  renderCard(false);
+};
+el('stepsAsSequence').onchange = () => {
+  pushUndo();
+  state.stepsAsSequence = el('stepsAsSequence').checked;
   saveState();
   renderCard(false);
 };
@@ -3801,6 +4566,10 @@ el('clearBtn').onclick = () => {
 };
 
 el('downloadBtn').onclick = async () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   try {
     const blob = await getExportBlob();
     triggerBlobDownload(blob, exportFilename());
@@ -3811,6 +4580,10 @@ el('downloadBtn').onclick = async () => {
 };
 
 el('shareBtn').onclick = async () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   try {
     const blob = await getExportBlob();
     const filename = exportFilename();
@@ -3839,6 +4612,10 @@ el('shareBtn').onclick = async () => {
 };
 
 el('printBtn').onclick = () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   renderCard(true);
   window.print();
   setTimeout(() => renderCard(false), 300);
@@ -3853,6 +4630,8 @@ window.addEventListener('keydown', ev => {
       ev.preventDefault();
       restoreSnapshot(prev);
     }
+  } else if (ev.key === 'Escape' && cropMode) {
+    cancelCropMode();
   } else if (ev.key === 'Escape' && clearArmed) {
     resetClearArm();
   } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && selectedId !== null && !dialog.open) {
@@ -3864,6 +4643,7 @@ window.addEventListener('keydown', ev => {
       selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
       saveState();
       renderAll();
+      showToast(T().deletedMarker);
     }
   }
 });
@@ -3919,6 +4699,10 @@ if (!loadState()) {
   applyPreset('tv', false);
 }
 translate();
+if (pendingPhotoLostNotice) {
+  pendingPhotoLostNotice = false;
+  showToast(T().photoNotPersisted, 4200);
+}
 </script>
 </body>
 </html>

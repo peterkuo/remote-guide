@@ -78,6 +78,7 @@ let state = {
   theme: 'color', // 'color' | 'mono'
   maskOpacity: 60,
   showSteps: true,
+  stepsAsSequence: false,
   markers: []
 };
 let photoCanvas = document.createElement('canvas');
@@ -87,6 +88,9 @@ let undoStack = [];
 let nextId = 1;
 let lastLayout = null;
 let dragState = null;
+let cropMode = false;
+let cropRect = null;
+let pendingPhotoLostNotice = false;
 let clearArmed = false;
 let clearTimer = 0;
 let toastTimer = 0;
@@ -94,40 +98,70 @@ let dirtyFlag = false;
 
 window.hasUnsavedWork = () => dirtyFlag || state.hasCustomPhoto;
 
-function makeSnapshot() {
-  return JSON.stringify({
-    presetId: state.presetId,
-    title: state.title,
-    note: state.note,
-    theme: state.theme,
-    maskOpacity: state.maskOpacity,
-    showSteps: state.showSteps,
-    markers: state.markers
-  });
+function clonePhotoCanvas(source) {
+  const copy = document.createElement('canvas');
+  copy.width = source.width || 1;
+  copy.height = source.height || 1;
+  copy.getContext('2d').drawImage(source, 0, 0);
+  return copy;
 }
 
-function pushUndo() {
+function makeSnapshot() {
+  return {
+    json: JSON.stringify({
+      presetId: state.presetId,
+      hasCustomPhoto: state.hasCustomPhoto,
+      title: state.title,
+      note: state.note,
+      theme: state.theme,
+      maskOpacity: state.maskOpacity,
+      showSteps: state.showSteps,
+      stepsAsSequence: state.stepsAsSequence,
+      markers: state.markers
+    }),
+    photoDataUrl,
+    photoCanvasCopy: state.hasCustomPhoto ? clonePhotoCanvas(photoCanvas) : null
+  };
+}
+
+function pushUndo(force = false) {
   const snap = makeSnapshot();
-  if (undoStack[undoStack.length - 1] !== snap) {
+  const prev = undoStack[undoStack.length - 1];
+  if (force || !prev || prev.json !== snap.json || prev.photoDataUrl !== snap.photoDataUrl) {
     undoStack.push(snap);
-    if (undoStack.length > 30) undoStack.shift();
+    if (undoStack.length > 20) undoStack.shift();
   }
   el('undoBtn').disabled = undoStack.length === 0;
   dirtyFlag = true;
 }
 
-function restoreSnapshot(raw) {
+function restoreSnapshot(entry) {
   try {
+    const raw = typeof entry === 'string' ? entry : entry?.json;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.markers)) return false;
+    cropMode = false;
+    cropRect = null;
     state.presetId = parsed.presetId || state.presetId;
+    state.hasCustomPhoto = Boolean(parsed.hasCustomPhoto);
     state.title = typeof parsed.title === 'string' ? parsed.title : state.title;
     state.note = typeof parsed.note === 'string' ? parsed.note : state.note;
     state.theme = parsed.theme === 'mono' ? 'mono' : 'color';
     state.maskOpacity = clamp(Number(parsed.maskOpacity) || 60, 20, 80);
     state.showSteps = parsed.showSteps !== false;
+    state.stepsAsSequence = Boolean(parsed.stepsAsSequence);
     state.markers = sanitizeMarkers(parsed.markers);
     selectedId = state.markers[0]?.id ?? null;
+    if (state.hasCustomPhoto && entry && entry.photoCanvasCopy) {
+      photoCanvas.width = entry.photoCanvasCopy.width;
+      photoCanvas.height = entry.photoCanvasCopy.height;
+      photoCanvas.getContext('2d').drawImage(entry.photoCanvasCopy, 0, 0);
+      photoDataUrl = entry.photoDataUrl ?? null;
+    } else {
+      state.hasCustomPhoto = false;
+      photoDataUrl = null;
+      drawPresetRemote(state.presetId);
+    }
     syncInputsFromState();
     saveState();
     renderAll();
@@ -173,6 +207,7 @@ function saveState() {
       theme: state.theme,
       maskOpacity: state.maskOpacity,
       showSteps: state.showSteps,
+      stepsAsSequence: state.stepsAsSequence,
       markers: state.markers,
       photo: photoDataUrl && photoDataUrl.length <= 1200000 ? photoDataUrl : null
     };
@@ -194,6 +229,7 @@ function loadState() {
     state.theme = parsed.theme === 'mono' ? 'mono' : 'color';
     state.maskOpacity = clamp(Number(parsed.maskOpacity) || 60, 20, 80);
     state.showSteps = parsed.showSteps !== false;
+    state.stepsAsSequence = Boolean(parsed.stepsAsSequence);
     state.markers = sanitizeMarkers(parsed.markers);
     selectedId = state.markers[0]?.id ?? null;
     if (parsed.hasCustomPhoto && typeof parsed.photo === 'string' && parsed.photo.startsWith('data:image/')) {
@@ -202,6 +238,9 @@ function loadState() {
       drawPresetRemote(state.presetId); // immediate placeholder until image decodes
       decodeDataUrlToPhoto(parsed.photo);
     } else {
+      if (parsed.hasCustomPhoto && !parsed.photo) {
+        pendingPhotoLostNotice = true;
+      }
       state.hasCustomPhoto = false;
       drawPresetRemote(state.presetId);
     }
@@ -213,7 +252,9 @@ function loadState() {
 
 function applyPreset(id, recordUndo = true) {
   const demo = PRESET_DEMOS[id] || PRESET_DEMOS.tv;
-  if (recordUndo && state.markers.length) pushUndo();
+  if (recordUndo && (state.markers.length || state.hasCustomPhoto)) pushUndo(true);
+  cropMode = false;
+  cropRect = null;
   state.presetId = id;
   state.hasCustomPhoto = false;
   photoDataUrl = null;
@@ -238,8 +279,20 @@ function showToast(msg, ms = 2400) {
   const node = el('toast');
   node.textContent = msg;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
+      node.showPopover();
+    }
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, ms);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+        node.hidePopover();
+      }
+    } catch {}
+    node.hidden = true;
+  }, ms);
 }
 
 // Drawing utilities
@@ -510,6 +563,112 @@ function decodeDataUrlToPhoto(dataUrl) {
   img.setAttribute('src', dataUrl);
 }
 
+function compressPhotoForStorage() {
+  const persistCanvas = document.createElement('canvas');
+  const pScale = Math.min(1, 900 / Math.max(photoCanvas.width || 1, photoCanvas.height || 1));
+  persistCanvas.width = Math.max(1, Math.round((photoCanvas.width || 1) * pScale));
+  persistCanvas.height = Math.max(1, Math.round((photoCanvas.height || 1) * pScale));
+  persistCanvas.getContext('2d').drawImage(photoCanvas, 0, 0, persistCanvas.width, persistCanvas.height);
+  const compressed = persistCanvas.toDataURL('image/jpeg', 0.72);
+  return compressed.length <= 1200000 ? compressed : null;
+}
+
+function rotatePhoto90() {
+  if (!state.hasCustomPhoto) return;
+  pushUndo(true);
+  cropMode = false;
+  cropRect = null;
+  const oldW = photoCanvas.width || 1;
+  const oldH = photoCanvas.height || 1;
+  const temp = clonePhotoCanvas(photoCanvas);
+  photoCanvas.width = oldH;
+  photoCanvas.height = oldW;
+  const c = photoCanvas.getContext('2d');
+  c.save();
+  c.translate(oldH, 0);
+  c.rotate(Math.PI / 2);
+  c.drawImage(temp, 0, 0);
+  c.restore();
+
+  // Rotate existing markers 90 deg clockwise in normalized coordinates
+  for (const m of state.markers) {
+    const nx = clamp(1 - m.y - m.h, 0, 1);
+    const ny = clamp(m.x, 0, 1);
+    const nw = clamp(m.h, 0.07, 1 - nx);
+    const nh = clamp(m.w, 0.045, 1 - ny);
+    m.x = nx;
+    m.y = ny;
+    m.w = nw;
+    m.h = nh;
+  }
+
+  photoDataUrl = compressPhotoForStorage();
+  saveState();
+  renderAll();
+  showToast(T().rotatedToast);
+}
+
+function enterCropMode() {
+  if (!state.hasCustomPhoto) return;
+  cropMode = true;
+  cropRect = { x: 0.1, y: 0.08, w: 0.8, h: 0.84 };
+  syncInputsFromState();
+  renderCard(false);
+  renderMobileEditBar();
+}
+
+function cancelCropMode() {
+  cropMode = false;
+  cropRect = null;
+  syncInputsFromState();
+  renderCard(false);
+  renderMobileEditBar();
+}
+
+function applyCrop() {
+  if (!state.hasCustomPhoto || !cropMode || !cropRect) return;
+  const srcW = photoCanvas.width || 1;
+  const srcH = photoCanvas.height || 1;
+  const sx = Math.round(cropRect.x * srcW);
+  const sy = Math.round(cropRect.y * srcH);
+  const sw = Math.max(40, Math.round(cropRect.w * srcW));
+  const sh = Math.max(40, Math.round(cropRect.h * srcH));
+  const rx0 = sx / srcW;
+  const ry0 = sy / srcH;
+  const rw0 = sw / srcW;
+  const rh0 = sh / srcH;
+
+  pushUndo(true);
+  const temp = clonePhotoCanvas(photoCanvas);
+  photoCanvas.width = sw;
+  photoCanvas.height = sh;
+  photoCanvas.getContext('2d').drawImage(temp, sx, sy, sw, sh, 0, 0, sw, sh);
+
+  // Remap existing markers into cropped space; drop markers whose center falls outside
+  const remapped = [];
+  for (const m of state.markers) {
+    const cx = m.x + m.w / 2;
+    const cy = m.y + m.h / 2;
+    if (cx < rx0 || cx > rx0 + rw0 || cy < ry0 || cy > ry0 + rh0) continue;
+    const nw = clamp(m.w / rw0, 0.07, 0.85);
+    const nh = clamp(m.h / rh0, 0.045, 0.45);
+    const nx = clamp((m.x - rx0) / rw0, 0, 1 - nw);
+    const ny = clamp((m.y - ry0) / rh0, 0, 1 - nh);
+    remapped.push({ ...m, x: nx, y: ny, w: nw, h: nh });
+  }
+  state.markers = remapped;
+  if (!state.markers.some(m => m.id === selectedId)) {
+    selectedId = state.markers[0]?.id ?? null;
+  }
+
+  cropMode = false;
+  cropRect = null;
+  photoDataUrl = compressPhotoForStorage();
+  saveState();
+  renderAll();
+  showToast(T().croppedToast);
+}
+
 async function handleImageFile(file) {
   if (!file) return;
   try {
@@ -522,11 +681,12 @@ async function handleImageFile(file) {
       }
     }
     const maxSide = 1400;
+    const nextCanvas = document.createElement('canvas');
     if (bitmap) {
       const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-      photoCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      photoCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      photoCanvas.getContext('2d').drawImage(bitmap, 0, 0, photoCanvas.width, photoCanvas.height);
+      nextCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      nextCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      nextCanvas.getContext('2d').drawImage(bitmap, 0, 0, nextCanvas.width, nextCanvas.height);
       if (typeof bitmap.close === 'function') bitmap.close();
     } else {
       await new Promise((resolve, reject) => {
@@ -537,9 +697,9 @@ async function handleImageFile(file) {
           img.onerror = reject;
           img.onload = () => {
             const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            photoCanvas.width = Math.max(1, Math.round(img.width * scale));
-            photoCanvas.height = Math.max(1, Math.round(img.height * scale));
-            photoCanvas.getContext('2d').drawImage(img, 0, 0, photoCanvas.width, photoCanvas.height);
+            nextCanvas.width = Math.max(1, Math.round(img.width * scale));
+            nextCanvas.height = Math.max(1, Math.round(img.height * scale));
+            nextCanvas.getContext('2d').drawImage(img, 0, 0, nextCanvas.width, nextCanvas.height);
             resolve();
           };
           img.setAttribute('src', String(reader.result));
@@ -547,18 +707,17 @@ async function handleImageFile(file) {
         reader.readAsDataURL(file);
       });
     }
-    // Prepare compact JPEG copy for browser persistence
-    const persistCanvas = document.createElement('canvas');
-    const pScale = Math.min(1, 900 / Math.max(photoCanvas.width, photoCanvas.height));
-    persistCanvas.width = Math.max(1, Math.round(photoCanvas.width * pScale));
-    persistCanvas.height = Math.max(1, Math.round(photoCanvas.height * pScale));
-    persistCanvas.getContext('2d').drawImage(photoCanvas, 0, 0, persistCanvas.width, persistCanvas.height);
-    const compressed = persistCanvas.toDataURL('image/jpeg', 0.72);
-    photoDataUrl = compressed.length <= 1200000 ? compressed : null;
+
+    pushUndo(true);
+    cropMode = false;
+    cropRect = null;
+    photoCanvas.width = nextCanvas.width;
+    photoCanvas.height = nextCanvas.height;
+    photoCanvas.getContext('2d').drawImage(nextCanvas, 0, 0);
+    photoDataUrl = compressPhotoForStorage();
     if (!photoDataUrl) showToast(T().storagePhotoSkipped, 3500);
     else showToast(T().photoLoaded);
 
-    pushUndo();
     state.hasCustomPhoto = true;
     state.markers = [];
     selectedId = null;
@@ -569,41 +728,46 @@ async function handleImageFile(file) {
   }
 }
 
-// Compute balanced, collision-free label positions on left/right rails
+// Compute balanced, collision-free label positions on left/right rails (strict aspect ratio!)
 function computeCardLayout() {
   const W = CARD_WIDTH;
   const padX = 36;
   const headerH = state.note.trim() ? 174 : 122;
   const footerH = 66;
-  const sideRailW = 292;
-  const centerGap = 24;
-  const photoMaxW = W - padX * 2 - sideRailW * 2 - centerGap * 2; // ~376px wide clean column for vertical remotes
   const imgRatio = (photoCanvas.width || 520) / Math.max(1, photoCanvas.height || 1200);
 
-  // Adapt nicely if user uploads a wider landscape photo (use top/bottom rails or shrink side rails gracefully)
-  let photoW, photoH, photoX, photoY, leftRailX, rightRailX, railW;
+  let photoW, photoH, photoX, photoY, leftRailX, rightRailX, gap, minStageH;
   if (imgRatio > 1.08) {
-    railW = 248;
-    photoW = W - padX * 2 - railW * 2 - 28;
-    photoH = clamp(Math.round(photoW / imgRatio), 320, 620);
-    leftRailX = padX;
-    photoX = Math.round((W - photoW) / 2);
-    rightRailX = photoX + photoW + 14;
-  } else {
-    railW = sideRailW;
-    const minPhotoW = 368;
-    photoW = Math.max(minPhotoW, photoMaxW);
-    photoH = Math.round(photoW / imgRatio);
-    // Keep card crisp and tall-friendly for LINE mobile view & A4 print
-    if (photoH > 1060) {
-      photoH = 1060;
-      photoW = Math.max(300, Math.round(photoH * imgRatio));
-    } else if (photoH < 640) {
-      photoH = 640;
+    // Landscape photo: strictly preserve aspect ratio without vertical stretching
+    const railW = 244;
+    gap = 24;
+    const maxW = W - padX * 2 - railW * 2 - gap * 2;
+    const maxH = 620;
+    photoW = maxW;
+    photoH = Math.max(120, Math.round(photoW / imgRatio));
+    if (photoH > maxH) {
+      photoH = maxH;
+      photoW = Math.max(160, Math.round(photoH * imgRatio));
     }
     photoX = Math.round((W - photoW) / 2);
     leftRailX = padX;
-    rightRailX = photoX + photoW + centerGap;
+    rightRailX = photoX + photoW + gap;
+    minStageH = 420;
+  } else {
+    // Portrait or square photo: strictly preserve aspect ratio (3:4, 9:16, 1:1 all zero distortion)
+    gap = 28;
+    const maxW = imgRatio > 0.65 ? 430 : 376;
+    const maxH = 1060;
+    photoW = maxW;
+    photoH = Math.max(160, Math.round(photoW / imgRatio));
+    if (photoH > maxH) {
+      photoH = maxH;
+      photoW = Math.max(160, Math.round(photoH * imgRatio));
+    }
+    photoX = Math.round((W - photoW) / 2);
+    leftRailX = padX;
+    rightRailX = photoX + photoW + gap;
+    minStageH = 520;
   }
 
   photoY = headerH + 14;
@@ -643,7 +807,7 @@ function computeCardLayout() {
     if (!group.length) return 0;
     return group.reduce((s, it) => s + it.boxH, 0) + minGap * (group.length - 1) + 24;
   };
-  const stageH = Math.max(photoH, needSideHeight('left'), needSideHeight('right'));
+  const stageH = Math.max(photoH, needSideHeight('left'), needSideHeight('right'), minStageH);
   const stageY = headerH + 14;
   const finalPhotoY = stageY + Math.round((stageH - photoH) / 2);
 
@@ -657,7 +821,7 @@ function computeCardLayout() {
     }
   }
 
-  // Iterative vertical push-apart collision avoidance per side
+  // Iterative vertical push-apart collision avoidance per side + staggered leader-line lanes
   for (const side of ['left', 'right']) {
     const group = items.filter(it => it.side === side).sort((a, b) => a.cy - b.cy);
     if (!group.length) continue;
@@ -693,10 +857,14 @@ function computeCardLayout() {
         group[i].y = Math.max(group[i].y, group[i - 1].y + group[i - 1].boxH + minGap);
       }
     }
-    for (const it of group) {
+    const laneSpan = Math.max(8, gap - 12);
+    for (let i = 0; i < group.length; i++) {
+      const it = group[i];
       it.lx = side === 'left' ? leftRailX : rightRailX;
-      it.lw = side === 'left' ? (photoX - centerGap - leftRailX) : (W - padX - rightRailX);
+      it.lw = side === 'left' ? (photoX - gap - leftRailX) : (W - padX - rightRailX);
       it.anchorY = it.y + it.boxH / 2;
+      const laneOffset = 6 + (group.length > 1 ? (i * laneSpan) / (group.length - 1) : laneSpan / 2);
+      it.midX = side === 'left' ? photoX - laneOffset : photoX + photoW + laneOffset;
     }
   }
 
@@ -780,7 +948,17 @@ function renderCard(forExport = false) {
   ctx.drawImage(photoCanvas, photoX, photoY, photoW, photoH);
 
   // Even-odd dim mask leaving chosen buttons bright & crystal clear!
-  if (items.length > 0) {
+  if (cropMode && !forExport && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    ctx.fillStyle = 'rgba(20, 24, 21, 0.62)';
+    ctx.beginPath();
+    ctx.rect(photoX, photoY, photoW, photoH);
+    ctx.rect(cx, cy, cw, ch);
+    ctx.fill('evenodd');
+  } else if (items.length > 0) {
     const alpha = clamp(state.maskOpacity, 20, 80) / 100;
     ctx.fillStyle = isMono ? `rgba(255,255,255,${Math.min(0.84, alpha + 0.08)})` : `rgba(24,28,25,${alpha})`;
     ctx.beginPath();
@@ -804,14 +982,45 @@ function renderCard(forExport = false) {
   roundRectPath(ctx, photoX, photoY, photoW, photoH, 20);
   ctx.stroke();
 
-  // Leader lines first (with crisp white halo so they read effortlessly over any background)
+  // Interactive crop overlay (never drawn on export)
+  if (cropMode && !forExport && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(cx, cy, cw, ch);
+    ctx.strokeStyle = '#345747';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.strokeRect(cx, cy, cw, ch);
+    ctx.setLineDash([]);
+    const corners = [
+      [cx, cy], [cx + cw, cy], [cx, cy + ch], [cx + cw, cy + ch]
+    ];
+    for (const [hx, hy] of corners) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#345747';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // Leader lines first (staggered lanes with crisp white halo so they never overlap)
   for (const it of items) {
     const c = getMarkerColors(it.m);
     const startX = it.side === 'left' ? it.rx : it.rx + it.rw;
     const startY = it.cy;
     const endX = it.side === 'left' ? it.lx + it.lw : it.lx;
     const endY = it.anchorY;
-    const midX = it.side === 'left' ? photoX - 18 : photoX + photoW + 18;
+    const midX = it.midX ?? (it.side === 'left' ? photoX - 18 : photoX + photoW + 18);
 
     const strokeElbow = (strokeStyle, width) => {
       ctx.strokeStyle = strokeStyle;
@@ -938,7 +1147,7 @@ function renderCard(forExport = false) {
     }
   }
 
-  // Bottom quick-step bar
+  // Bottom quick-summary bar (parallel list by default; optional → sequence arrows)
   if (stepsH > 0) {
     ctx.fillStyle = isMono ? '#f4f4f2' : '#eeece3';
     roundRectPath(ctx, 44, stepsY, W - 88, stepsH, 16);
@@ -948,18 +1157,20 @@ function renderCard(forExport = false) {
     ctx.stroke();
 
     const parts = items.map(it => `${CIRCLED_NUMS[it.idx] || (it.idx + 1)} ${it.m.label.trim() || T().newButtonLabel}`);
+    const sep = state.stepsAsSequence ? '  →  ' : '  ·  ';
+    const prefix = state.stepsAsSequence ? T().stepsPrefix : T().keysListPrefix;
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (items.length <= 4) {
-      const line = `${T().stepsPrefix}： ` + parts.join('  →  ');
+      const line = `${prefix}： ` + parts.join(sep);
       const sf = fitText(ctx, line, W - 128, 28, '700', 18);
       ctx.font = sf.font;
       ctx.fillText(line, W / 2, stepsY + stepsH / 2 + 1);
     } else {
       const half = Math.ceil(parts.length / 2);
-      const l1 = `${T().stepsPrefix}： ` + parts.slice(0, half).join('  →  ');
-      const l2 = '→  ' + parts.slice(half).join('  →  ');
+      const l1 = `${prefix}： ` + parts.slice(0, half).join(sep);
+      const l2 = (state.stepsAsSequence ? '→  ' : '') + parts.slice(half).join(sep);
       const sf1 = fitText(ctx, l1, W - 128, 27, '700', 18);
       const sf2 = fitText(ctx, l2, W - 128, 27, '700', 18);
       ctx.font = sf1.font;
@@ -997,6 +1208,32 @@ canvas.addEventListener('pointerdown', ev => {
   const pt = canvasPoint(ev);
   const { photoX, photoY, photoW, photoH, items } = lastLayout;
 
+  // 0) Crop mode pointer interaction
+  if (cropMode && cropRect) {
+    const cx = photoX + cropRect.x * photoW;
+    const cy = photoY + cropRect.y * photoH;
+    const cw = cropRect.w * photoW;
+    const ch = cropRect.h * photoH;
+    const handles = [
+      { id: 'nw', x: cx, y: cy },
+      { id: 'ne', x: cx + cw, y: cy },
+      { id: 'sw', x: cx, y: cy + ch },
+      { id: 'se', x: cx + cw, y: cy + ch }
+    ];
+    for (const h of handles) {
+      if (Math.hypot(pt.x - h.x, pt.y - h.y) <= 34) {
+        canvas.setPointerCapture(ev.pointerId);
+        dragState = { mode: 'crop', handle: h.id, startX: pt.x, startY: pt.y, orig: { ...cropRect } };
+        return;
+      }
+    }
+    if (pt.x >= cx && pt.x <= cx + cw && pt.y >= cy && pt.y <= cy + ch) {
+      canvas.setPointerCapture(ev.pointerId);
+      dragState = { mode: 'crop', handle: 'move', startX: pt.x, startY: pt.y, orig: { ...cropRect } };
+    }
+    return;
+  }
+
   // 1) Check label cards first for quick focus
   for (const it of items) {
     if (pt.x >= it.lx && pt.x <= it.lx + it.lw && pt.y >= it.y && pt.y <= it.y + it.boxH) {
@@ -1008,7 +1245,7 @@ canvas.addEventListener('pointerdown', ev => {
 
   // 2) Check resize handle on selected marker
   const selItem = items.find(it => it.m.id === selectedId);
-  if (selItem && Math.hypot(pt.x - (selItem.rx + selItem.rw), pt.y - (selItem.ry + selItem.rh)) <= 26) {
+  if (selItem && Math.hypot(pt.x - (selItem.rx + selItem.rw), pt.y - (selItem.ry + selItem.rh)) <= 28) {
     canvas.setPointerCapture(ev.pointerId);
     pushUndo();
     dragState = { mode: 'resize', id: selItem.m.id, startX: pt.x, startY: pt.y, orig: { ...selItem.m } };
@@ -1033,9 +1270,12 @@ canvas.addEventListener('pointerdown', ev => {
       showToast(T().maxMarkers);
       return;
     }
-    canvas.setPointerCapture(ev.pointerId);
+    if (ev.pointerType !== 'touch') {
+      canvas.setPointerCapture(ev.pointerId);
+    }
     dragState = {
       mode: 'create',
+      pointerType: ev.pointerType || 'mouse',
       startX: pt.x, startY: pt.y,
       nx0: (pt.x - photoX) / photoW,
       ny0: (pt.y - photoY) / photoH,
@@ -1044,12 +1284,37 @@ canvas.addEventListener('pointerdown', ev => {
   }
 });
 
+// Prevent page scroll on touch ONLY while actively moving/resizing a marker or cropping
+canvas.addEventListener('touchmove', ev => {
+  if (dragState && (dragState.mode === 'move' || dragState.mode === 'resize' || dragState.mode === 'crop')) {
+    ev.preventDefault();
+  }
+}, { passive: false });
+
 canvas.addEventListener('pointermove', ev => {
   if (!dragState || !lastLayout) return;
   const pt = canvasPoint(ev);
   const { photoX, photoY, photoW, photoH } = lastLayout;
   const dxN = (pt.x - dragState.startX) / photoW;
   const dyN = (pt.y - dragState.startY) / photoH;
+
+  if (dragState.mode === 'crop' && cropRect) {
+    const o = dragState.orig;
+    const minSize = 0.15;
+    if (dragState.handle === 'move') {
+      cropRect.x = clamp(o.x + dxN, 0, 1 - o.w);
+      cropRect.y = clamp(o.y + dyN, 0, 1 - o.h);
+    } else {
+      let x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+      if (dragState.handle.includes('w')) x0 = clamp(o.x + dxN, 0, x1 - minSize);
+      if (dragState.handle.includes('e')) x1 = clamp(o.x + o.w + dxN, x0 + minSize, 1);
+      if (dragState.handle.includes('n')) y0 = clamp(o.y + dyN, 0, y1 - minSize);
+      if (dragState.handle.includes('s')) y1 = clamp(o.y + o.h + dyN, y0 + minSize, 1);
+      cropRect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    }
+    renderCard(false);
+    return;
+  }
 
   if (dragState.mode === 'move') {
     if (!dragState.moved && Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY) < 6) return;
@@ -1066,6 +1331,7 @@ canvas.addEventListener('pointermove', ev => {
     m.h = clamp(dragState.orig.h + dyN, 0.05, 1 - m.y);
     renderCard();
   } else if (dragState.mode === 'create') {
+    if (dragState.pointerType === 'touch') return; // Touch drag scrolls page cleanly; tap creates marker
     const dist = Math.hypot(pt.x - dragState.startX, pt.y - dragState.startY);
     if (dist < 16 && !dragState.createdId) return;
     const nx1 = clamp((pt.x - photoX) / photoW, 0, 1);
@@ -1106,6 +1372,8 @@ function finishPointer(ev) {
   if (canvas.hasPointerCapture?.(ev.pointerId)) {
     try { canvas.releasePointerCapture(ev.pointerId); } catch {}
   }
+  if (ev.type === 'pointercancel') return;
+  if (ds.mode === 'crop') return;
   if (ds.mode === 'create' && !ds.createdId) {
     // Simple tap -> place crisp button cutout centered on tap
     pushUndo();
@@ -1125,42 +1393,77 @@ function finishPointer(ev) {
   saveState();
   renderAll();
   if (ds.mode === 'create') {
-    const input = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
-    if (input) input.focus({ preventScroll: true });
+    if (window.innerWidth <= 900) {
+      const mInput = el('mobileLabelInput');
+      if (mInput) {
+        mInput.focus();
+        try { mInput.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch {}
+      }
+    } else {
+      const input = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
+      if (input) input.focus({ preventScroll: true });
+    }
   }
 }
 
 canvas.addEventListener('pointerup', finishPointer);
 canvas.addEventListener('pointercancel', finishPointer);
 
-// Build quick label chips for single-tap editing
-function renderQuickChips() {
-  const bar = el('quickLabelBar');
-  bar.replaceChildren();
-  const chips = T().quickChips.split(',').map(s => s.trim()).filter(Boolean);
-  for (const label of chips) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'quick-chip';
-    btn.textContent = label;
-    btn.onclick = () => {
-      if (!state.markers.length) {
-        if (state.markers.length >= MAX_MARKERS) return;
-        pushUndo();
-        const m = { id: nextId++, x: 0.36, y: 0.2, w: 0.26, h: 0.085, colorIdx: 0, label, hint: '' };
-        state.markers.push(m);
-        selectedId = m.id;
-      } else {
-        const target = state.markers.find(m => m.id === selectedId) || state.markers[state.markers.length - 1];
-        pushUndo();
-        target.label = label.slice(0, 16);
-        selectedId = target.id;
-      }
-      saveState();
-      renderAll();
-    };
-    bar.append(btn);
+// Build quick label chips for single-tap editing (desktop + mobile inline bar)
+function applyQuickLabel(label) {
+  if (!state.markers.length) {
+    if (state.markers.length >= MAX_MARKERS) return;
+    pushUndo();
+    const m = { id: nextId++, x: 0.36, y: 0.2, w: 0.26, h: 0.085, colorIdx: 0, label, hint: '' };
+    state.markers.push(m);
+    selectedId = m.id;
+  } else {
+    const target = state.markers.find(m => m.id === selectedId) || state.markers[state.markers.length - 1];
+    pushUndo();
+    target.label = label.slice(0, 16);
+    selectedId = target.id;
   }
+  saveState();
+  renderAll();
+}
+
+function renderQuickChips() {
+  const chips = T().quickChips.split(',').map(s => s.trim()).filter(Boolean);
+  for (const barId of ['quickLabelBar', 'mobileQuickChips']) {
+    const bar = el(barId);
+    if (!bar) continue;
+    bar.replaceChildren();
+    for (const label of chips) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quick-chip';
+      btn.textContent = label;
+      btn.onclick = () => applyQuickLabel(label);
+      bar.append(btn);
+    }
+  }
+}
+
+function renderMobileEditBar() {
+  const bar = el('mobileEditBar');
+  if (!bar) return;
+  const idx = state.markers.findIndex(m => m.id === selectedId);
+  if (cropMode || idx === -1) {
+    bar.hidden = true;
+    return;
+  }
+  const m = state.markers[idx];
+  const c = getMarkerColors(m);
+  bar.hidden = false;
+  const badge = el('mobileBadge');
+  badge.textContent = String(idx + 1);
+  badge.style.background = c.color;
+  const input = el('mobileLabelInput');
+  input.placeholder = T().markerPlaceholder;
+  if (document.activeElement !== input) {
+    input.value = m.label;
+  }
+  el('mobileDelBtn').setAttribute('aria-label', T().deleteMarker);
 }
 
 function makeIconSvg(paths) {
@@ -1305,6 +1608,7 @@ function renderMarkerList() {
       if (selectedId === m.id) selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
       saveState();
       renderAll();
+      showToast(T().deletedMarker);
     };
 
     tools.append(up, down, del);
@@ -1318,6 +1622,8 @@ function syncInputsFromState() {
   el('cardTitle').value = state.title;
   el('cardNote').value = state.note;
   el('showSteps').checked = state.showSteps;
+  el('stepsAsSequence').checked = state.stepsAsSequence;
+  el('stepsSeqRow').hidden = !state.showSteps;
   el('maskOpacity').value = String(state.maskOpacity);
   el('maskValue').textContent = state.maskOpacity + '%';
   el('themeColor').classList.toggle('active', state.theme === 'color');
@@ -1326,11 +1632,24 @@ function syncInputsFromState() {
     const btn = el('preset' + pid[0].toUpperCase() + pid.slice(1));
     btn.classList.toggle('active', !state.hasCustomPhoto && state.presetId === pid);
   }
+  const photoTools = el('photoTools');
+  if (photoTools) {
+    photoTools.hidden = !state.hasCustomPhoto;
+    el('rotateBtn').hidden = cropMode;
+    el('cropBtn').hidden = cropMode;
+    el('cropApplyBtn').hidden = !cropMode;
+    el('cropCancelBtn').hidden = !cropMode;
+  }
+  const hint = el('stageHint');
+  if (hint) {
+    hint.textContent = cropMode ? T().cropHint : T().canvasHint;
+  }
 }
 
 function renderAll() {
   renderCard(false);
   renderMarkerList();
+  renderMobileEditBar();
   syncInputsFromState();
 }
 
@@ -1379,6 +1698,35 @@ el('presetTv').onclick = () => applyPreset('tv');
 el('presetAc').onclick = () => applyPreset('ac');
 el('presetBox').onclick = () => applyPreset('box');
 
+el('rotateBtn').onclick = () => rotatePhoto90();
+el('cropBtn').onclick = () => enterCropMode();
+el('cropApplyBtn').onclick = () => applyCrop();
+el('cropCancelBtn').onclick = () => cancelCropMode();
+
+el('mobileLabelInput').oninput = () => {
+  const m = state.markers.find(item => item.id === selectedId);
+  if (!m) return;
+  m.label = el('mobileLabelInput').value;
+  dirtyFlag = true;
+  saveState();
+  renderCard(false);
+  const sideInput = document.querySelector(`.marker-item[data-id="${selectedId}"] .marker-label-input`);
+  if (sideInput && sideInput.value !== m.label) sideInput.value = m.label;
+};
+el('mobileDelBtn').onclick = () => {
+  const idx = state.markers.findIndex(m => m.id === selectedId);
+  if (idx === -1) return;
+  pushUndo();
+  state.markers.splice(idx, 1);
+  selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
+  saveState();
+  renderAll();
+  showToast(T().deletedMarker);
+};
+el('mobileDoneBtn').onclick = () => {
+  el('mobileLabelInput').blur();
+};
+
 el('cardTitle').oninput = () => {
   state.title = el('cardTitle').value;
   dirtyFlag = true;
@@ -1406,6 +1754,13 @@ el('themeMono').onclick = () => {
 el('showSteps').onchange = () => {
   pushUndo();
   state.showSteps = el('showSteps').checked;
+  el('stepsSeqRow').hidden = !state.showSteps;
+  saveState();
+  renderCard(false);
+};
+el('stepsAsSequence').onchange = () => {
+  pushUndo();
+  state.stepsAsSequence = el('stepsAsSequence').checked;
   saveState();
   renderCard(false);
 };
@@ -1449,6 +1804,10 @@ el('clearBtn').onclick = () => {
 };
 
 el('downloadBtn').onclick = async () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   try {
     const blob = await getExportBlob();
     triggerBlobDownload(blob, exportFilename());
@@ -1459,6 +1818,10 @@ el('downloadBtn').onclick = async () => {
 };
 
 el('shareBtn').onclick = async () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   try {
     const blob = await getExportBlob();
     const filename = exportFilename();
@@ -1487,6 +1850,10 @@ el('shareBtn').onclick = async () => {
 };
 
 el('printBtn').onclick = () => {
+  if (!state.markers.length) {
+    showToast(T().emptyExportHint, 3000);
+    return;
+  }
   renderCard(true);
   window.print();
   setTimeout(() => renderCard(false), 300);
@@ -1501,6 +1868,8 @@ window.addEventListener('keydown', ev => {
       ev.preventDefault();
       restoreSnapshot(prev);
     }
+  } else if (ev.key === 'Escape' && cropMode) {
+    cancelCropMode();
   } else if (ev.key === 'Escape' && clearArmed) {
     resetClearArm();
   } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && !typing && selectedId !== null && !dialog.open) {
@@ -1512,6 +1881,7 @@ window.addEventListener('keydown', ev => {
       selectedId = state.markers[Math.min(idx, state.markers.length - 1)]?.id ?? null;
       saveState();
       renderAll();
+      showToast(T().deletedMarker);
     }
   }
 });
@@ -1567,3 +1937,7 @@ if (!loadState()) {
   applyPreset('tv', false);
 }
 translate();
+if (pendingPhotoLostNotice) {
+  pendingPhotoLostNotice = false;
+  showToast(T().photoNotPersisted, 4200);
+}
